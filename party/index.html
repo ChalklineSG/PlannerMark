@@ -148,6 +148,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
       <input class="hidden" id="fileInput" type="file" accept="application/json">
     </div>
     <p class="note">Reset and import change the tracker on every phone.</p>
+    <div class="salebox"><b>👀 Guest view (read-only)</b><span class="note" style="margin:0">Guests see missions, the leaderboard and the itinerary. They can't change anything, and auction secrets stay hidden.</span><div class="row2"><button class="primary" id="gvCopy" type="button">Copy guest link</button><button class="secondary" id="gvOpen" type="button">Open</button></div></div>
   </section>
   <footer>Synced live between phones</footer>
 </main>
@@ -191,7 +192,12 @@ function renderItin(){const es=itArr();const now=new Date();const cur=String(now
  const next=es.find(e=>!e.done&&e.time>=cur)||es.find(e=>!e.done);
  $('itNow').innerHTML=next?`<div class="itnext"><span>Up next</span><b>${fmtT(next.time)} · ${esc(next.title)}</b></div>`:(es.length?'<div class="itnext done"><span>All done</span><b>Every event is ticked off 🎉</b></div>':'');
  $('itList').innerHTML=es.length?`<div class="itl">${es.map(e=>`<div class="it ${e.done?'dn':''} ${next&&e.id===next.id?'nx':''}"><div class="itt">${fmtT(e.time)}</div><div class="itdot"></div><div class="itb"><b>${esc(e.title)}</b>${e.note?`<span>${esc(e.note)}</span>`:''}<div class="ita"><button type="button" class="small secondary" data-itdone="${e.id}">${e.done?'Undo':'✓ Done'}</button><button type="button" class="small secondary" data-itedit="${e.id}">Edit</button><button type="button" class="small danger" data-itdel="${e.id}">Delete</button></div></div></div>`).join('')}</div>`:'<p class="note">No events yet. Add the first one below.</p>'}
-function render(){renderItin();
+let viewRef=null,lastView='',viewT=null;
+function viewUrl(){return state.viewId?new URL('view/?v='+state.viewId,location.href).href:''}
+function buildView(){const gs=guestArr();return {missions:missions.map(m=>({id:m.id,name:m.name,desc:m.desc,pay:m.pay})),awards:AWARDS.map(a=>({name:a.name,pay:a.pay,winner:state.winners&&state.guests[state.winners[a.k]]?state.guests[state.winners[a.k]].name:''})),
+ guests:gs.map(g=>({name:g.name,total:total(g),done:done(g).map(m=>m.id),songs:Math.min(3,g.songs||0),don:g.don||''})),itinerary:itArr().map(e=>({time:e.time||'',title:e.title,note:e.note||'',done:!!e.done}))}}
+function pushView(){if(!viewRef)return;clearTimeout(viewT);viewT=setTimeout(()=>{const v=JSON.stringify(buildView());if(v===lastView)return;lastView=v;viewRef.set({...JSON.parse(v),updated:Date.now()}).catch(()=>{lastView=''})},700)}
+function render(){renderItin();try{if(state.viewId&&viewRef)pushView()}catch(e){}
  if(!state)return;
  const gs=guestArr();state.winners=state.winners||{};
  $('guestCount').textContent=gs.length;
@@ -384,7 +390,10 @@ function start(code){
  ref=fs.collection('partyTrackers').doc(code);
  ref.onSnapshot({includeMetadataChanges:true},s=>{
   if(!s.exists){if(!s.metadata.fromCache){state=fresh();ref.set(state).catch(e=>setSync('Not saved: '+e.code,true))}return}
-  state=s.data();state.guests=state.guests||{};state.winners=state.winners||{};render();
+  state=s.data();state.guests=state.guests||{};state.winners=state.winners||{};
+  if(!state.viewId&&!s.metadata.fromCache){const r=()=>Array.from({length:4},()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')).join('-');state.viewId='VIEW-'+r();upd({viewId:state.viewId})}
+  if(state.viewId&&(!viewRef||viewRef.id!==state.viewId))viewRef=fs.collection('partyTrackers').doc(state.viewId);
+  render();
   setSync(s.metadata.hasPendingWrites?'Saving…':s.metadata.fromCache?'Offline (will sync)':'● Live',s.metadata.fromCache)
  },e=>setSync(e.code==='permission-denied'?'Code not accepted':'Not syncing: '+e.code,true));
 }
@@ -399,6 +408,8 @@ $('itList').addEventListener('click',ev=>{const b=ev.target.closest('button');if
  if(b.dataset.itedit){const e=it[b.dataset.itedit];if(!e)return;itEdit=b.dataset.itedit;$('itTime').value=e.time||'';$('itTitle').value=e.title;$('itNote').value=e.note||'';$('itAdd').textContent='Save changes';$('itFormH').textContent='✏️ Edit event';$('itCancel').classList.remove('hidden');$('itTitle').scrollIntoView({behavior:'smooth',block:'center'})}
  if(b.dataset.itdel){const e=it[b.dataset.itdel];if(!e||!confirm('Delete “'+e.title+'”?'))return;delete it[b.dataset.itdel];upd({['itinerary.'+b.dataset.itdel]:FV.delete()});render()}});
 setInterval(()=>{if(!$('tabI').classList.contains('hidden'))renderItin()},60000);
+$('gvCopy').addEventListener('click',()=>{const u=viewUrl();if(!u){alert('The guest link is still being set up. Try again in a moment.');return}navigator.clipboard.writeText(u).then(()=>{$('gvCopy').textContent='Link copied!';setTimeout(()=>$('gvCopy').textContent='Copy guest link',1500)},()=>prompt('Copy this link:',u))});
+$('gvOpen').addEventListener('click',()=>{const u=viewUrl();if(u)window.open(u,'_blank')});
 const code=getCode();if(code)start(code);else{$('gate').classList.remove('hidden');setSync('No code',true)}
 </script>
 </body>

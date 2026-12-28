@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171923"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Party">
+<link rel="apple-touch-icon" href="../icon-180.png"><link rel="icon" href="../icon-192.png">
+<title>Party scoreboard</title>
+<style>
+:root{--bg:#f5f3ef;--ink:#20212a;--muted:#747783;--accent:#6c55d9;--accent2:#eeeaff;--line:#e8e6e1;--green:#16845b;--red:#b53d35;--shadow:0 5px 20px #24202a0c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#171923;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 20px;border-radius:0 0 22px 22px}
+.eb{font-size:11px;letter-spacing:1.7px;text-transform:uppercase;color:#c9c5e8;font-weight:800;display:flex;justify-content:space-between}
+#sync{letter-spacing:0;text-transform:none;color:#9fe3c4}#sync.off{color:#ffb4ad}
+h1{font-size:26px;line-height:1.1;margin:7px 0 6px}header p{margin:0;color:#d4d4dc;font-size:13px}
+.wrap{max-width:720px;margin:auto;padding:14px 13px 40px}
+.me{display:flex;gap:8px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.me label{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}.me select{flex:1;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}
+.mine{background:#171923;color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.mine span{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#c9c5e8;font-weight:800;display:block}.mine b{font-size:24px}.mine i{font-style:normal;font-size:13px;color:#d4d4dc}
+.tabs{display:flex;gap:6px;background:#e9e6e0;border-radius:13px;padding:4px;margin:0 0 14px;position:sticky;top:6px;z-index:5}
+.tabs button{flex:1;border:0;border-radius:10px;font:inherit;font-size:14px;white-space:nowrap;font-weight:750;background:transparent;color:var(--muted);padding:10px 4px;cursor:pointer}.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0001}
+.panel{background:#fff;border-radius:16px;padding:14px;margin-bottom:13px;box-shadow:var(--shadow)}.panel h2{font-size:16px;margin:0 0 10px}
+.hidden{display:none}.note{font-size:12px;color:var(--muted)}
+.lb{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid #f0efec}.lb:last-child{border:0}
+.lb .r{font-weight:800;color:var(--muted);text-align:center}.lb .n b{display:block}.lb .n small{color:var(--muted);font-size:12px}.lb .t{font-weight:800;color:var(--green);font-size:16px}
+.lb.you{background:var(--accent2);border-radius:10px}.lb.you .n b:after{content:" (you)";color:var(--accent);font-weight:700}
+.ms{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0efec}.ms:last-child{border:0}
+.ck{width:24px;height:24px;border-radius:7px;border:2px solid #d9d6cf;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:14px}.ck.on{background:var(--green);border-color:var(--green)}
+.ms .x{flex:1}.ms b{display:block}.ms .p{color:var(--green);font-weight:800}.ms span{font-size:13px;color:#5d606b}.ms .c{font-size:12px;color:var(--muted);margin-top:2px;display:block}
+.dots{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}.dots i{width:9px;height:9px;border-radius:50%;background:#e3e1dc}.dots i.on{background:var(--green)}
+.aw{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0efec}.aw:last-child{border:0}.aw em{font-style:normal;color:var(--muted)}
+.itnext{background:#171923;color:#fff;border-radius:13px;padding:11px 14px;margin:0 0 12px}.itnext span{display:block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#c9c5e8;font-weight:800}.itnext b{font-size:17px}
+.it{display:grid;grid-template-columns:62px 14px 1fr;gap:8px;position:relative;padding-bottom:14px}.it:before{content:"";position:absolute;left:76px;top:14px;bottom:0;border-left:2px solid var(--line)}.it:last-child:before{display:none}
+.itt{font-weight:800;font-size:13px;text-align:right;padding-top:1px}.itdot{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--accent);margin-top:3px;z-index:1}
+.itb b{display:block;font-size:15px}.itb span{display:block;font-size:13px;color:var(--muted)}
+.it.dn .itb b{text-decoration:line-through;color:var(--muted)}.it.dn .itdot{background:var(--green);border-color:var(--green)}.it.dn .itt{color:var(--muted)}
+.it.nx .itdot{background:var(--accent);box-shadow:0 0 0 4px var(--accent2)}.it.nx .itb b{color:var(--accent)}
+footer{text-align:center;font-size:12px;color:var(--muted)}
+</style></head><body>
+<header><div class="eb"><span>Secret Santa party · Live</span><span id="sync">Connecting…</span></div><h1>Party Scoreboard</h1><p>Watch the leaderboard, check your missions and see what's coming up.</p></header>
+<div class="wrap">
+ <div class="me"><label for="me">I am</label><select id="me"><option value="">Choose your name</option></select></div>
+ <div id="mine" class="mine hidden"></div>
+ <nav class="tabs"><button data-t="L" class="on">🏆 Leaderboard</button><button data-t="M">🎯 Missions</button><button data-t="I">🗓️ Itinerary</button></nav>
+ <div id="tL"><section class="panel"><h2>🏆 Leaderboard</h2><div id="lb"><p class="note">Loading…</p></div></section></div>
+ <div id="tM" class="hidden"><section class="panel"><h2 id="mh">🎯 Missions</h2><div id="ms"></div></section><section class="panel"><h2>🏅 Awards</h2><div id="aw"></div></section></div>
+ <div id="tI" class="hidden"><section class="panel"><h2>🗓️ Party timeline</h2><div id="itNow"></div><div id="it"></div></section></div>
+ <footer>Only the hosts can make changes. Updates appear live.</footer>
+</div>
+<script src="../../vendor/firebase-app-compat.js"></script>
+<script src="../../vendor/firebase-firestore-compat.js"></script>
+<script src="../../config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>(n<0?'−$':'$')+Math.abs(n);
+let V=null,me=localStorage.getItem('partyViewMe')||'';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['L','M','I'].forEach(t=>$('t'+t).classList.toggle('hidden',t!==b.dataset.t))});
+$('me').onchange=()=>{me=$('me').value;localStorage.setItem('partyViewMe',me);render()};
+function fmtT(t){if(!t)return '--:--';let [h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+String(m).padStart(2,'0')+ap}
+function render(){if(!V)return;const gs=V.guests||[];
+ const opts='<option value="">Choose your name</option>'+gs.map(g=>`<option ${g.name===me?'selected':''}>${esc(g.name)}</option>`).join('');if($('me').innerHTML!==opts)$('me').innerHTML=opts;
+ const ranked=[...gs].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));const you=gs.find(g=>g.name===me);
+ if(you){const rk=ranked.findIndex(g=>g.name===me)+1;$('mine').classList.remove('hidden');$('mine').innerHTML=`<div><span>Your balance</span><b>${money(you.total)}</b></div><div style="text-align:right"><span>Rank</span><b>#${rk}</b><br><i>${you.done.length} of ${(V.missions||[]).length} missions</i></div>`}else $('mine').classList.add('hidden');
+ let prev=null,rank=0;$('lb').innerHTML=ranked.map((g,i)=>{if(g.total!==prev){rank=i+1;prev=g.total}const md=['🥇','🥈','🥉'][rank-1]||rank+'.';return `<div class="lb ${g.name===me?'you':''}"><div class="r">${md}</div><div class="n"><b>${esc(g.name)}</b><small>${g.done.length} mission${g.done.length===1?'':'s'}</small></div><div class="t">${money(g.total)}</div></div>`}).join('')||'<p class="note">No guests yet.</p>';
+ $('mh').textContent=you?'🎯 Your missions':'🎯 Missions';
+ $('ms').innerHTML=(V.missions||[]).map(m=>{const n=gs.filter(g=>g.done.includes(m.id)).length;const d=you&&you.done.includes(m.id);
+  const dots=m.id==='karaoke'&&you?`<span class="dots">${[1,2,3].map(i=>`<i class="${i<=(you.done.includes('karaoke')?3:you.songs)?'on':''}"></i>`).join('')}</span>`:'';
+  return `<div class="ms"><div class="ck ${d?'on':''}">${d?'✓':''}</div><div class="x"><b>${esc(m.name)} <span class="p">+$${m.pay}</span>${dots}</b><span>${esc(m.desc)}</span><span class="c">${n} guest${n===1?'':'s'} completed</span></div></div>`}).join('')+
+  `<div class="ms"><div class="ck ${you&&you.don?'on':''}">${you&&you.don?'✓':''}</div><div class="x"><b>Double or Nothing <span class="p">±$10</span></b><span>One attempt only. Draw a card against Darren or Ashika. Highest card wins.</span>${you&&you.don?`<span class="c">You ${you.don==='won'?'won +$10':'lost −$10'}</span>`:''}</div></div>`;
+ $('aw').innerHTML=(V.awards||[]).map(a=>`<div class="aw"><span>${a.name==='Best Dressed'?'✨':'🎤'} <b>${esc(a.name)}</b> · $${a.pay}</span><em>${a.winner?esc(a.winner):'To be announced'}</em></div>`).join('');
+ const es=V.itinerary||[];const now=new Date();const cur=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+ const next=es.find(e=>!e.done&&e.time>=cur)||es.find(e=>!e.done);
+ $('itNow').innerHTML=next?`<div class="itnext"><span>Up next</span><b>${fmtT(next.time)} · ${esc(next.title)}</b></div>`:'';
+ $('it').innerHTML=es.length?es.map(e=>`<div class="it ${e.done?'dn':''} ${e===next?'nx':''}"><div class="itt">${fmtT(e.time)}</div><div class="itdot"></div><div class="itb"><b>${esc(e.title)}</b>${e.note?`<span>${esc(e.note)}</span>`:''}</div></div>`).join(''):'<p class="note">The hosts haven’t posted the schedule yet.</p>';
+}
+setInterval(render,60000);
+const v=new URLSearchParams(location.search).get('v');
+const cfg=window.PLANNER_FIREBASE_CONFIG;
+if(!v||v.length<20){$('sync').textContent='Link incomplete';$('sync').classList.add('off');$('lb').innerHTML='<p class="note">This link is missing its code. Ask the hosts for the guest link.</p>'}
+else if(window.firebase&&cfg){firebase.initializeApp(cfg);firebase.firestore().collection('partyTrackers').doc(v).onSnapshot(d=>{if(!d.exists){$('lb').innerHTML='<p class="note">The hosts haven’t opened the scoreboard yet.</p>';return}V=d.data();$('sync').textContent='● Live';$('sync').classList.remove('off');render()},e=>{$('sync').textContent='Not connected';$('sync').classList.add('off')})}
+</script></body></html>
