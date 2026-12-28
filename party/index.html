@@ -36,6 +36,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:750;cursor:poin
 .chev{color:var(--muted);transition:transform .15s}.guest[open] .chev{transform:rotate(180deg)}
 .guestbody{border-top:1px solid var(--line);padding:4px 12px 12px;background:#fdfdfd}
 .mission{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f0efec}
+.kc{display:flex;align-items:center;gap:9px;padding:9px 0 11px 32px;border-bottom:1px solid #f0efec}.kcl{font-size:13px;font-weight:700;color:var(--ink);flex:1}.kcd{display:flex;gap:4px}.kcd i{width:10px;height:10px;border-radius:50%;background:#e3e1dc}.kcd i.on{background:var(--green)}.kcb{width:36px;height:36px;padding:0;border-radius:50%;background:var(--accent2);color:var(--accent);font-size:20px;line-height:1}.kcb:disabled{opacity:.35}.kcn{min-width:30px;text-align:center;font-size:15px}
 .mission input[type=checkbox]{width:22px;height:22px;margin:1px 0 0;accent-color:var(--green);flex-shrink:0}
 .mission label,.mission .txt{flex:1;font-size:13px;color:#5d606b}.mission b{display:block;font-size:14px;color:var(--ink)}.reward{color:var(--green);font-weight:800}
 .don select{margin-top:8px}
@@ -163,6 +164,7 @@ function total(g){let t=START+done(g).reduce((s,m)=>s+m.pay,0);if(g.don==='won')
 function summary(g){const p=done(g).map(m=>m.name);if(g.don)p.push('Double or Nothing '+(g.don==='won'?'won':'lost'));AWARDS.forEach(a=>{if(state.winners[a.k]===g.id)p.push(a.name)});const sp=spent(g);if(sp)p.push('Spent $'+sp);return p.length?p.join(' · '):'No missions yet'}
 
 const openSet=new Set();
+function kcRow(g){const n=Math.min(3,g.songs||0);return `<div class="kc"><span class="kcl">🎤 Songs sung</span><span class="kcd">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span><button type="button" class="kcb" data-kc="-1" data-g="${g.id}" ${n<=0?'disabled':''} aria-label="One fewer song">−</button><b class="kcn">${n}/3</b><button type="button" class="kcb" data-kc="1" data-g="${g.id}" ${n>=3?'disabled':''} aria-label="One more song">+</button></div>`}
 function render(){
  if(!state)return;
  const gs=guestArr();state.winners=state.winners||{};
@@ -170,7 +172,7 @@ function render(){
  $('cashTotal').textContent=money(gs.reduce((s,g)=>s+total(g),0));
  $('missionCount').textContent=gs.reduce((n,g)=>n+done(g).length+(g.don==='won'?1:0),0);
  const focus=document.activeElement&&document.activeElement.id;
- $('guestList').innerHTML=gs.map(g=>`<details class="guest" data-id="${g.id}" ${openSet.has(g.id)?'open':''}><summary class="guesthead"><span class="guestname">${esc(g.name)}<small>${esc(summary(g))}</small></span><span class="total">${money(total(g))}</span><span class="chev">⌄</span></summary><div class="guestbody">${missions.map(m=>`<div class="mission"><input type="checkbox" id="m_${g.id}_${m.id}" data-guest="${g.id}" data-mission="${m.id}" ${g.completed[m.id]?'checked':''}><label for="m_${g.id}_${m.id}"><b>${m.name} <span class="reward">+$${m.pay}</span></b>${m.desc}</label></div>`).join('')}<div class="mission don"><span style="width:22px;flex-shrink:0"></span><div class="txt"><b>Double or Nothing</b><span class="reward">Win +$10 / Lose −$10</span><br>${DON_DESC}<select data-don="${g.id}"><option value="">Not attempted</option><option value="won" ${g.don==='won'?'selected':''}>Won (+$10)</option><option value="lost" ${g.don==='lost'?'selected':''}>Lost (−$10)</option></select></div></div><div class="guestfoot"><span>Starts with $${START}</span><button class="danger small" data-remove="${g.id}" type="button">Remove guest</button></div></div></details>`).join('')||'<p class="note">No guests yet. Add someone below.</p>';
+ $('guestList').innerHTML=gs.map(g=>`<details class="guest" data-id="${g.id}" ${openSet.has(g.id)?'open':''}><summary class="guesthead"><span class="guestname">${esc(g.name)}<small>${esc(summary(g))}</small></span><span class="total">${money(total(g))}</span><span class="chev">⌄</span></summary><div class="guestbody">${missions.map(m=>`<div class="mission"><input type="checkbox" id="m_${g.id}_${m.id}" data-guest="${g.id}" data-mission="${m.id}" ${g.completed[m.id]?'checked':''}><label for="m_${g.id}_${m.id}"><b>${m.name} <span class="reward">+$${m.pay}</span></b>${m.desc}</label></div>${m.id==='karaoke'?kcRow(g):''}`).join('')}<div class="mission don"><span style="width:22px;flex-shrink:0"></span><div class="txt"><b>Double or Nothing</b><span class="reward">Win +$10 / Lose −$10</span><br>${DON_DESC}<select data-don="${g.id}"><option value="">Not attempted</option><option value="won" ${g.don==='won'?'selected':''}>Won (+$10)</option><option value="lost" ${g.don==='lost'?'selected':''}>Lost (−$10)</option></select></div></div><div class="guestfoot"><span>Starts with $${START}</span><button class="danger small" data-remove="${g.id}" type="button">Remove guest</button></div></div></details>`).join('')||'<p class="note">No guests yet. Add someone below.</p>';
  const opts='<option value="">— No winner selected —</option>'+gs.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
  AWARDS.forEach(a=>{const el=$(a.k+'Winner');el.innerHTML=opts;el.value=state.winners[a.k]||''});
  $('leaderboard').innerHTML=[...gs].sort((a,b)=>total(b)-total(a)||a.name.localeCompare(b.name)).map((g,i)=>`<div class="leader"><span class="rank">${['🥇','🥈','🥉'][i]||(i+1)+'.'}</span><span class="name">${esc(g.name)}</span><span class="money">${money(total(g))}</span></div>`).join('')||'<p class="note">The leaderboard will appear when guests are added.</p>';
@@ -185,7 +187,11 @@ $('guestList').addEventListener('change',e=>{const t=e.target;
  if(t.dataset.mission){const g=state.guests[t.dataset.guest];if(!g)return;g.completed=g.completed||{};if(t.checked)g.completed[t.dataset.mission]=true;else delete g.completed[t.dataset.mission];
   upd({[`guests.${t.dataset.guest}.completed.${t.dataset.mission}`]:t.checked?true:FV.delete()});render()}
  if(t.dataset.don){const g=state.guests[t.dataset.don];if(!g)return;g.don=t.value;upd({[`guests.${t.dataset.don}.don`]:t.value});render()}});
-$('guestList').addEventListener('click',e=>{const id=e.target.dataset.remove;if(!id)return;const g=state.guests[id];if(!g||!confirm('Remove '+g.name+' from the tracker?'))return;
+$('guestList').addEventListener('click',e=>{const k=e.target.closest&&e.target.closest('[data-kc]');if(k){const g=state.guests[k.dataset.g];if(!g)return;const n=Math.max(0,Math.min(3,(g.songs||0)+(+k.dataset.kc)));g.songs=n;g.completed=g.completed||{};const u={[`guests.${k.dataset.g}.songs`]:n};
+  if(n>=3&&!g.completed.karaoke){g.completed.karaoke=true;u[`guests.${k.dataset.g}.completed.karaoke`]=true}
+  if(n<3&&g.completed.karaoke&&+k.dataset.kc<0){delete g.completed.karaoke;u[`guests.${k.dataset.g}.completed.karaoke`]=FV.delete()}
+  upd(u);render();return}
+ const id=e.target.dataset.remove;if(!id)return;const g=state.guests[id];if(!g||!confirm('Remove '+g.name+' from the tracker?'))return;
  const u={[`guests.${id}`]:FV.delete()};AWARDS.forEach(a=>{if(state.winners[a.k]===id)u[`winners.${a.k}`]=''});delete state.guests[id];upd(u);render()});
 $('addBtn').addEventListener('click',()=>{const name=$('newGuest').value.trim();if(!name)return;
  if(guestArr().some(g=>g.name.toLowerCase()===name.toLowerCase())){alert('That guest is already on the list.');return}
