@@ -98,6 +98,9 @@ input,select{border:1px solid var(--line);background:var(--panel);border-radius:
 .meta{font-size:13px;color:var(--mute)}
 .meta .late{color:var(--acc);font-weight:700}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:9px;margin-right:6px;background:var(--acc2);color:var(--ink)}
+.tag.cl{background:transparent;border:1px solid var(--c,var(--line));color:var(--ink);font-weight:600}
+#ctList .ct{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#ctList .ct.done span:first-child{text-decoration:line-through;opacity:.6}
+#ctIn,#ctDue{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);color:var(--ink)}#ctIn{flex:1;min-width:0}
 .tag.Marking{background:color-mix(in srgb,#c8371e 18%,var(--panel))}
 .tag.Admin{background:color-mix(in srgb,#b7791f 20%,var(--panel))}
 .tag.Lessons{background:color-mix(in srgb,#2d5fa8 18%,var(--panel))}
@@ -170,7 +173,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 <aside class="card" id="todoCard">
  <div class="bar"><h2>To-do</h2></div>
  <form id="qa"><div class="add"><input id="qaText" placeholder="Add a task…" autocomplete="off" aria-label="New task"><button class="btn pri" type="submit">Add</button></div>
- <div class="add2"><input type="date" id="qaDue" aria-label="Due date"><select id="qaTag" aria-label="Tag"><option value="">No tag</option><option>Marking</option><option>Admin</option><option>Lessons</option><option>Other</option></select></div></form>
+ <div class="add2"><input type="date" id="qaDue" aria-label="Due date"><select id="qaTag" aria-label="Tag"><option value="">No tag</option><option>Marking</option><option>Admin</option><option>Lessons</option><option>Other</option></select><select id="qaCls" aria-label="Class" style="grid-column:1/-1"></select></div></form>
  <div id="todos"></div>
 </aside>
 </main>
@@ -184,6 +187,8 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
  <label id="cListL">Class list<select id="cList"></select></label>
  <div id="cAtt" hidden><h3 id="atH"></h3><p class="meta" style="margin:0">Tap a name to mark them absent. Tap again to undo.</p><div class="stu" id="atStu"></div>
   <div class="add"><input id="atIn" list="atAll" placeholder="Add a student from another class" autocomplete="off"><button type="button" class="btn" id="atAdd">Add</button></div><datalist id="atAll"></datalist></div>
+ <div id="cTasks" hidden><div class="grp" style="margin:4px 0">Tasks for this class</div><div id="ctList"></div>
+  <div style="display:flex;gap:6px"><input id="ctIn" placeholder="Add a task for this class" autocomplete="off"><input type="date" id="ctDue" aria-label="Due date" style="max-width:150px"><button type="button" class="btn" id="ctAdd">Add</button></div></div>
  <div class="seg" id="cType"><button type="button" data-t="weekly" aria-pressed="true">Every week</button><button type="button" data-t="once" aria-pressed="false">One time only</button></div>
  <label id="cDayL">Day<select id="cDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
  <div class="row" id="cDatesR"><label id="cDateL" hidden><span id="cDateT">Date</span><input type="date" id="cDate"></label><label id="cDate2L" hidden>To<input type="date" id="cDate2"></label></div>
@@ -200,6 +205,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
  <h2>Edit task</h2>
  <label>Task<input id="tText" required></label>
  <div class="row"><label>Due<input type="date" id="tDue"></label><label>Tag<select id="tTag"><option value="">No tag</option><option>Marking</option><option>Admin</option><option>Lessons</option><option>Other</option></select></label></div>
+ <label>Class<select id="tCls"></select></label>
  <div class="acts"><button type="button" class="btn ghost l" id="tDel">Delete</button><button type="button" class="btn" id="tClose">Close</button><button class="btn pri">Save</button></div>
 </form></dialog>
 <dialog id="mvDlg"><form method="dialog" id="mvForm"><h2 id="mvH">Move class?</h2><p id="mvTx" style="margin:0"></p><div class="acts"><button type="button" class="btn ghost l" id="mvX">Cancel</button><button type="button" class="btn" id="mvAll">Every week</button><button type="button" class="btn pri" id="mvOne">Just this date</button></div></form></dialog>
@@ -251,6 +257,13 @@ const lvChip=o=>`<button class="lv" data-id="${esc(o.id)}" data-ds="${o.ds}">${e
 const colOf=c=>COLS.includes(c.color)?c.color:COLS[0];
 
 const catOf=c=>c.cat||'Class';
+const clsName=c=>c.type==='weekly'?`${DAYS[c.day]} ${c.name} ${fmtT(c.start)}`:`${c.name} · ${fmtD(c.date)}`;
+const tCls=t=>t.cls||t.classId||'';
+function clsOpts(sel){const today=ymd(addD(new Date(),-14));const ent=Object.entries(classes).filter(([,c])=>['Class','Stand-in'].includes(catOf(c))&&!c.draft);
+  const w=ent.filter(([,c])=>c.type==='weekly'&&(!c.until||c.until>=today)).sort((a,b)=>((a[1].day+6)%7)-((b[1].day+6)%7)||a[1].start.localeCompare(b[1].start)),o=ent.filter(([,c])=>c.type!=='weekly'&&c.date>=today).sort((a,b)=>a[1].date.localeCompare(b[1].date));
+  if(sel&&classes[sel]&&![...w,...o].some(([k])=>k===sel))(classes[sel].type==='weekly'?w:o).push([sel,classes[sel]]);
+  const op=([k,c])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(clsName(c))}</option>`;
+  return '<option value="">No class</option>'+(w.length?'<optgroup label="Weekly">'+w.map(op).join('')+'</optgroup>':'')+(o.length?'<optgroup label="One-off and cover">'+o.map(op).join('')+'</optgroup>':'')}
 function hcOf(o){const c=o.c,L=c.list&&lists[c.list];if(!L){return c.head!==undefined&&c.head!==''?{n:Number(c.head)}:null}
   const a=(c.att||{})[o.ds]||{},out=(a.out||[]).filter(x=>L.students.includes(x)),inn=a.in||[];return{n:L.students.length-out.length+inn.length,out:out.length,inn:inn.length}}
 function hcTx(o,w){const h=hcOf(o);if(!h)return'';let t=' · <span class="hc">'+h.n+' '+w+'</span>';if(w!=='pax'&&(h.out||h.inn))t+=' ('+[h.out?h.out+' absent':'',h.inn?h.inn+' in':''].filter(Boolean).join(', ')+')';return t}
@@ -275,7 +288,7 @@ function renderWeek(){
   $('weekList').innerHTML=days.map(d=>{const ds=ymd(d),os=occOn(ds);return `<div class="day"><h3 class="${ds===today?'now':''}">${fmtD(ds)}${clip?`<button class="btn pastehere" data-paste="${ds}">Paste here</button>`:''}</h3>${leaveOn(ds).map(lvChip).join('')}${os.length?os.map(clsBtn).join(''):'<div class="empty">No classes</div>'}</div>`}).join('');
 }
 function clsBtn(o){const past=o.ds<ymd(new Date())||(o.ds===ymd(new Date())&&mins(o.c.end)<=new Date().getHours()*60+new Date().getMinutes());
-  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave?' onlv':''}${o.c.draft?' draft':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${o.c.draft?' <span class="dbadge">Add details</span>':''}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'students')}</small>${o.c.instr?`<span class="ins">${esc(o.c.instr)}</span>`:''}</button>`}
+  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave?' onlv':''}${o.c.draft?' draft':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${o.c.draft?' <span class="dbadge">Add details</span>':''}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${(()=>{const n=visTodos().filter(t=>!t.done&&tCls(t)===o.id&&!t.auto).length;return n?' · '+n+' task'+(n>1?'s':''):''})()}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'students')}</small>${o.c.instr?`<span class="ins">${esc(o.c.instr)}</span>`:''}</button>`}
 
 function renderToday(){
   const ds=ymd(new Date()),os=occOn(ds);
@@ -290,7 +303,7 @@ function renderToday(){
 const visTodos=()=>Object.entries(todos).filter(([,t])=>!t.deleted).map(([id,t])=>({id,...t}));
 function todoRow(t){const ds=ymd(new Date()),late=!t.done&&t.due&&t.due<ds;
   let when=t.due?(t.due===ds?'Due today':'Due '+fmtD(t.due)):'';
-  return `<div class="it${t.done?' done':''}" data-tid="${esc(t.id)}"><button class="tick${t.done?' on':''}" data-tick aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':''}</button><button class="tx" data-edit><span>${esc(t.text)}</span><div class="meta">${t.tag?`<span class="tag ${esc(t.tag)}">${esc(t.tag)}</span>`:''}${late?`<span class="late">Overdue · ${fmtD(t.due)}</span>`:esc(when)}${t.auto?' <span class="auto">· class on '+(t.classDate?fmtD(t.classDate):'')+'</span>':''}</div></button></div>`}
+  return `<div class="it${t.done?' done':''}" data-tid="${esc(t.id)}"><button class="tick${t.done?' on':''}" data-tick aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':''}</button><button class="tx" data-edit><span>${esc(t.text)}</span><div class="meta">${t.tag?`<span class="tag ${esc(t.tag)}">${esc(t.tag)}</span>`:''}${!t.auto&&classes[tCls(t)]?`<span class="tag cl" style="--c:${colOf(classes[tCls(t)])}">${esc(clsName(classes[tCls(t)]))}</span>`:''}${late?`<span class="late">Overdue · ${fmtD(t.due)}</span>`:esc(when)}${t.auto?' <span class="auto">· class on '+(t.classDate?fmtD(t.classDate):'')+'</span>':''}</div></button></div>`}
 function renderTodos(){
   if(!loadedT){$('todos').innerHTML='<div class="empty">Loading…</div>';return}
   const ds=ymd(new Date()),wkEnd=ymd(addD(monday(new Date()),6));
@@ -302,6 +315,7 @@ function renderTodos(){
   $('todos').innerHTML=h||'<div class="empty">No tasks yet. Add one above.</div>';
 }
 function render(){renderToday();renderWeek();renderTodos()}
+function fillQaCls(){const v=$('qaCls').value;$('qaCls').innerHTML=clsOpts(v||null);$('qaCls').value=classes[v]?v:''}
 
 // auto marking tasks
 let marking=false;
@@ -371,6 +385,14 @@ $('atStu').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b
 $('atAdd').onclick=()=>{const n=$('atIn').value.trim();if(!n)return;$('atIn').value='';saveAtt(a=>{if(!a.in.includes(n))a.in.push(n)})};
 $('atIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('atAdd').click()}};
 
+// tasks for a class
+function ctUI(){const on=!!editC&&['Class','Stand-in'].includes($('cCat').value);$('cTasks').hidden=!on;if(!on)return;
+  const ts=visTodos().filter(t=>tCls(t)===editC&&(!t.done||(t.doneAt||0)>Date.now()-864e5*7)).sort((a,b)=>(a.done-b.done)||(a.due||'9999').localeCompare(b.due||'9999'));
+  $('ctList').innerHTML=ts.length?ts.map(t=>`<div class="ct${t.done?' done':''}"><span>${esc(t.text)}</span><span class="meta">${t.done?'Done':t.due?'Due '+fmtD(t.due):''}</span></div>`).join(''):'<div class="empty" style="padding:4px 0">No tasks yet.</div>'}
+$('ctAdd').onclick=async()=>{const text=$('ctIn').value.trim();if(!text||!editC)return;const t={text,due:$('ctDue').value,tag:'',done:false,created:Date.now(),cls:editC};$('ctIn').value='';$('ctDue').value='';
+  try{await db.collection('todos').add(t);toast('Task added')}catch(err){toast('Could not save: '+(err.code||err))}};
+$('ctIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ctAdd').click()}};
+
 // class dialog
 let editC=null,editDs=null,cType='weekly',cColor=COLS[0];
 $('cCol').innerHTML=COLS.map(c=>`<button type="button" style="--c:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join('');
@@ -396,7 +418,7 @@ function openClass(id,ds){
   const sk=id&&ds&&c.type!=='once';$('cSkip').hidden=!sk;$('cMove').hidden=!sk;
   if(sk)$('cSkip').textContent=(c.skips||[]).includes(ds)?'Restore '+fmtD(ds):'Cancel '+fmtD(ds)+' only';
   $('cList').innerHTML='<option value="">None</option>'+Object.entries(lists).sort((a,b)=>(a[1].order??0)-(b[1].order??0)).map(([k,l])=>`<option value="${esc(k)}">${esc(l.name)} (${l.students.length})</option>`).join('');$('cList').value=c.list&&lists[c.list]?c.list:'';
-  attUI();
+  attUI();ctUI();
   $('clsDlg').showModal();
   if(c.draft){$('clsH').textContent='Add details';$('cName').select()}
 }
@@ -542,14 +564,14 @@ document.addEventListener('click',e=>{
 async function toggle(id){const t=todos[id];if(!t||!db)return;
   try{await db.doc('todos/'+id).update({done:!t.done,doneAt:t.done?0:Date.now()})}catch(e){toast('Could not save')}}
 $('qa').onsubmit=async e=>{e.preventDefault();const text=$('qaText').value.trim();if(!text)return;if(!db){toast('Sign in to save.');return}
-  const t={text,due:$('qaDue').value,tag:$('qaTag').value,done:false,created:Date.now()};
-  $('qaText').value='';
+  const t={text,due:$('qaDue').value,tag:$('qaTag').value,done:false,created:Date.now()};if($('qaCls').value)t.cls=$('qaCls').value;
+  $('qaText').value='';$('qaCls').value='';
   try{await db.collection('todos').add(t)}catch(err){toast('Could not save: '+(err.code||err));$('qaText').value=text}};
 let editT=null;
-function openTodo(id){editT=id;const t=todos[id];$('tText').value=t.text;$('tDue').value=t.due||'';$('tTag').value=t.tag||'';$('tdDlg').showModal()}
+function openTodo(id){editT=id;const t=todos[id];$('tText').value=t.text;$('tDue').value=t.due||'';$('tTag').value=t.tag||'';$('tCls').innerHTML=clsOpts(tCls(t));$('tCls').value=tCls(t);$('tdDlg').showModal()}
 $('tClose').onclick=()=>$('tdDlg').close();
 $('tdForm').onsubmit=async e=>{e.preventDefault();const id=editT;$('tdDlg').close();
-  try{await db.doc('todos/'+id).update({text:$('tText').value.trim(),due:$('tDue').value,tag:$('tTag').value})}catch(err){toast('Could not save')}};
+  try{await db.doc('todos/'+id).update({text:$('tText').value.trim(),due:$('tDue').value,tag:$('tTag').value,cls:$('tCls').value})}catch(err){toast('Could not save')}};
 async function delTodo(id){const t=todos[id];
   try{if(t.auto)await db.doc('todos/'+id).update({deleted:true});else await db.doc('todos/'+id).delete()}catch(e){toast('Could not delete')}}
 $('tDel').onclick=()=>{$('tdDlg').close();delTodo(editT);toast('Task deleted')};
@@ -568,11 +590,11 @@ function startSync(fs,uid){
   let firm={c:false,t:false};
   const done=()=>{if(firm.c&&firm.t){clearTimeout(timer);setSync('Saved · synced')}};
   const opts={includeMetadataChanges:true};
-  unsub.push(db.collection('classes').onSnapshot(opts,s=>{classes={};for(const d of s.docs)classes[d.id]=d.data();loadedC=true;if(!s.metadata.fromCache)firm.c=true;
+  unsub.push(db.collection('classes').onSnapshot(opts,s=>{classes={};for(const d of s.docs)classes[d.id]=d.data();loadedC=true;if(!s.metadata.fromCache)firm.c=true;fillQaCls();renderTodos();if($('clsDlg').open)ctUI();
     if(s.metadata.hasPendingWrites)setSync('Saving…');else done();renderToday();renderWeek();if(firm.c&&firm.t)autoMark()},
     e=>{clearTimeout(timer);setSync('Not syncing: '+e.code)}));
   unsub.push(db.collection('lists').onSnapshot(opts,s=>{lists={};for(const d of s.docs){const v=d.data();lists[d.id]={...v,students:v.students||[]}}renderLists();renderToday();renderWeek()},()=>{}));
-  unsub.push(db.collection('todos').onSnapshot(opts,s=>{todos={};for(const d of s.docs)todos[d.id]=d.data();loadedT=true;if(!s.metadata.fromCache)firm.t=true;
+  unsub.push(db.collection('todos').onSnapshot(opts,s=>{todos={};for(const d of s.docs)todos[d.id]=d.data();loadedT=true;if($('clsDlg').open)ctUI();if(!s.metadata.fromCache)firm.t=true;
     if(s.metadata.hasPendingWrites)setSync('Saving…');else done();renderTodos();renderToday();if(firm.c&&firm.t)autoMark()},
     e=>{clearTimeout(timer);setSync('Not syncing: '+e.code)}));
 }
