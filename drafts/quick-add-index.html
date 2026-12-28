@@ -289,7 +289,7 @@ function renderToday(){
 const visTodos=()=>Object.entries(todos).filter(([,t])=>!t.deleted).map(([id,t])=>({id,...t}));
 function todoRow(t){const ds=ymd(new Date()),late=!t.done&&t.due&&t.due<ds;
   let when=t.due?(t.due===ds?'Due today':'Due '+fmtD(t.due)):'';
-  return `<div class="it${t.done?' done':''}" data-tid="${esc(t.id)}"><button class="tick${t.done?' on':''}" data-tick aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':''}</button><button class="tx" data-edit><span>${esc(t.text)}</span><div class="meta">${t.tag?`<span class="tag ${esc(t.tag)}">${esc(t.tag)}</span>`:''}${late?`<span class="late">Overdue · ${fmtD(t.due)}</span>`:esc(when)}${t.auto?' <span class="auto">· added after class</span>':''}</div></button></div>`}
+  return `<div class="it${t.done?' done':''}" data-tid="${esc(t.id)}"><button class="tick${t.done?' on':''}" data-tick aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':''}</button><button class="tx" data-edit><span>${esc(t.text)}</span><div class="meta">${t.tag?`<span class="tag ${esc(t.tag)}">${esc(t.tag)}</span>`:''}${late?`<span class="late">Overdue · ${fmtD(t.due)}</span>`:esc(when)}${t.auto?' <span class="auto">· class on '+(t.classDate?fmtD(t.classDate):'')+'</span>':''}</div></button></div>`}
 function renderTodos(){
   if(!loadedT){$('todos').innerHTML='<div class="empty">Loading…</div>';return}
   const ds=ymd(new Date()),wkEnd=ymd(addD(monday(new Date()),6));
@@ -308,6 +308,8 @@ async function autoMark(){
   if(!db||!loadedC||!loadedT||marking)return;marking=true;
   try{
     const now=new Date(),nm=now.getHours()*60+now.getMinutes(),today=ymd(now);
+    for(const[tid,t]of Object.entries(todos)){const c=classes[t.classId];if(!t.auto||t.deleted||!c||!t.classDate)continue;
+      if(t.text==='Mark '+c.name+' work'+(c.cover?' (cover)':''))await db.doc('todos/'+tid).update({text:'Mark '+DAYS[parse(t.classDate).getDay()]+' '+c.name+' '+fmtT(c.start)+' work'+(c.cover?' (cover)':'')})}
     for(let i=0;i<=7;i++){
       const ds=ymd(addD(now,-i));
       for(const o of occOn(ds)){
@@ -315,11 +317,12 @@ async function autoMark(){
         if(c.since&&ds<c.since)continue;
         if(ds===today&&mins(c.end)>nm)continue;
         const id=('m_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
+        const nt='Mark '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' work'+(c.cover?' (cover)':'');
         if(todos[id])continue;
         const ref=db.doc('todos/'+id);const s=await ref.get();
         if(s.exists)continue;
         const d=parse(ds);d.setDate(d.getDate()+7);
-        await ref.set({text:'Mark '+c.name+' work'+(c.cover?' (cover)':''),due:ymd(d),tag:'Marking',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()});
+        await ref.set({text:nt,due:ymd(d),tag:'Marking',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()});
       }
     }
   }catch(e){console.warn(e)}
