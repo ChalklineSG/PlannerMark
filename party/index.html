@@ -51,6 +51,13 @@ select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;b
 #gate{max-width:420px;margin:40px auto;padding:0 16px}
 
 .tabs{display:flex;gap:6px;background:#e9e6e0;border-radius:13px;padding:4px;margin:0 0 14px;position:sticky;top:6px;z-index:5;box-shadow:var(--shadow)}
+#tabI .salebox{grid-template-columns:minmax(0,1fr)}#tabI .salebox input{width:100%;min-width:0;box-sizing:border-box}#tabI input[type=time]{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#fff;-webkit-appearance:none;appearance:none;min-height:44px}
+.itnext{background:#171923;color:#fff;border-radius:13px;padding:11px 14px;margin:0 0 12px}.itnext span{display:block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#c9c5e8;font-weight:800}.itnext b{font-size:17px}
+.itl{position:relative}.it{display:grid;grid-template-columns:62px 14px 1fr;gap:8px;position:relative;padding-bottom:14px}.it:before{content:"";position:absolute;left:76px;top:14px;bottom:0;border-left:2px solid var(--line)}.it:last-child:before{display:none}
+.itt{font-weight:800;font-size:13px;text-align:right;padding-top:1px}.itdot{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--accent);margin-top:3px;z-index:1}
+.itb b{display:block;font-size:15px}.itb span{display:block;font-size:13px;color:var(--muted)}.ita{display:flex;gap:6px;margin-top:6px}
+.it.dn .itb b{text-decoration:line-through;color:var(--muted)}.it.dn .itdot{background:var(--green);border-color:var(--green)}.it.dn .itt{color:var(--muted)}
+.it.nx .itdot{background:var(--accent);box-shadow:0 0 0 4px var(--accent2)}.it.nx .itb b{color:var(--accent)}
 .tabs button{flex:1;background:transparent;color:var(--muted);padding:10px}.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0001}
 .script p{margin:0 0 9px;font-size:14px}.script .say{background:#f6f4ff;border-left:3px solid var(--accent);padding:8px 10px;border-radius:0 9px 9px 0}
 .script .dir{color:var(--muted);font-style:italic;font-size:13px}.script h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
@@ -85,7 +92,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
     <div class="stat"><strong id="cashTotal">$0</strong><span>CASH LEFT</span></div>
     <div class="stat"><strong id="missionCount">0</strong><span>MISSIONS CLEARED</span></div>
   </section>
-  <nav class="tabs"><button id="tbM" class="on">🎯 Missions</button><button id="tbA">🔨 Auction</button></nav>
+  <nav class="tabs"><button id="tbM" class="on">🎯 Missions</button><button id="tbA">🔨 Auction</button><button id="tbI">🗓️ Itinerary</button></nav>
   <div id="tabM">
   <section class="panel">
     <h2>👥 Guest mission cards</h2>
@@ -101,6 +108,16 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
     </div>
     <p class="note">Each award can go to one guest only. Select a different winner any time before the auction.</p>
   </section>
+  </div>
+  <div id="tabI" class="hidden">
+    <section class="panel"><h2>🗓️ Party timeline</h2><div id="itNow"></div><div id="itList"></div></section>
+    <section class="panel"><h2 id="itFormH">➕ Add an event</h2>
+      <div class="salebox" style="margin-top:0">
+        <div class="row2"><input type="time" id="itTime"><input type="text" id="itTitle" placeholder="Event, e.g. Karaoke"></div>
+        <input type="text" id="itNote" placeholder="Notes (optional): who, where, what to prepare">
+        <div class="row2"><button class="primary" id="itAdd">Add to timeline</button><button class="secondary hidden" id="itCancel">Cancel</button></div>
+      </div>
+    </section>
   </div>
   <div id="tabA" class="hidden">
     <section class="panel script"><details><summary><b>🎙️ Opening script</b></summary><div id="openScript" style="margin-top:10px"></div></details></section>
@@ -165,7 +182,16 @@ function summary(g){const p=done(g).map(m=>m.name);if(g.don)p.push('Double or No
 
 const openSet=new Set();
 function kcRow(g){const n=Math.min(3,g.songs||0);return `<div class="kc"><span class="kcl">🎤 Songs sung</span><span class="kcd">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span><button type="button" class="kcb" data-kc="-1" data-g="${g.id}" ${n<=0?'disabled':''} aria-label="One fewer song">−</button><b class="kcn">${n}/3</b><button type="button" class="kcb" data-kc="1" data-g="${g.id}" ${n>=3?'disabled':''} aria-label="One more song">+</button></div>`}
-function render(){
+const TABS=[['tbM','tabM'],['tbA','tabA'],['tbI','tabI']];
+TABS.forEach(([b,t])=>$(b).onclick=()=>TABS.forEach(([b2,t2])=>{$(b2).classList.toggle('on',b2===b);$(t2).classList.toggle('hidden',t2!==t)}));
+let itEdit=null;
+function itArr(){return Object.entries(state.itinerary||{}).map(([id,e])=>({id,...e})).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||(a.at||0)-(b.at||0))}
+function fmtT(t){if(!t)return '--:--';let [h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+String(m).padStart(2,'0')+ap}
+function renderItin(){const es=itArr();const now=new Date();const cur=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+ const next=es.find(e=>!e.done&&e.time>=cur)||es.find(e=>!e.done);
+ $('itNow').innerHTML=next?`<div class="itnext"><span>Up next</span><b>${fmtT(next.time)} · ${esc(next.title)}</b></div>`:(es.length?'<div class="itnext done"><span>All done</span><b>Every event is ticked off 🎉</b></div>':'');
+ $('itList').innerHTML=es.length?`<div class="itl">${es.map(e=>`<div class="it ${e.done?'dn':''} ${next&&e.id===next.id?'nx':''}"><div class="itt">${fmtT(e.time)}</div><div class="itdot"></div><div class="itb"><b>${esc(e.title)}</b>${e.note?`<span>${esc(e.note)}</span>`:''}<div class="ita"><button type="button" class="small secondary" data-itdone="${e.id}">${e.done?'Undo':'✓ Done'}</button><button type="button" class="small secondary" data-itedit="${e.id}">Edit</button><button type="button" class="small danger" data-itdel="${e.id}">Delete</button></div></div></div>`).join('')}</div>`:'<p class="note">No events yet. Add the first one below.</p>'}
+function render(){renderItin();
  if(!state)return;
  const gs=guestArr();state.winners=state.winners||{};
  $('guestCount').textContent=gs.length;
@@ -323,8 +349,6 @@ function renderAuction(){
   </div></details></section>`}).join('');
  if(focKey){const el=document.querySelector(focKey);if(el){el.focus();const v=el.value;el.value='';el.value=v}}
 }
-$('tbM').onclick=()=>{$('tbM').classList.add('on');$('tbA').classList.remove('on');$('tabM').classList.remove('hidden');$('tabA').classList.add('hidden')};
-$('tbA').onclick=()=>{$('tbA').classList.add('on');$('tbM').classList.remove('on');$('tabA').classList.remove('hidden');$('tabM').classList.add('hidden')};
 $('bagList').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bag){d.open?openBags.add(d.dataset.bag):openBags.delete(d.dataset.bag)}},true);
 $('bagList').addEventListener('change',e=>{const k=e.target.dataset.hint;if(!k)return;const a=A();if(e.target.checked)a.hints[k]=true;else delete a.hints[k];upd({[`auction.hints.${k}`]:e.target.checked?true:FV.delete()});render()});
 $('bagList').addEventListener('click',e=>{const t=e.target,a=A();
@@ -365,6 +389,16 @@ function start(code){
  },e=>setSync(e.code==='permission-denied'?'Code not accepted':'Not syncing: '+e.code,true));
 }
 $('codeBtn').addEventListener('click',()=>{const c=$('codeIn').value.trim().toUpperCase();if(c.length<20){alert('That code looks too short.');return}localStorage.setItem(CODE_KEY,c);start(c)});
+$('itAdd').addEventListener('click',()=>{const t=$('itTime').value,ti=$('itTitle').value.trim();if(!ti){alert('Give the event a name.');return}
+ const id=itEdit||('e'+Date.now().toString(36));state.itinerary=state.itinerary||{};const prev=state.itinerary[id]||{};const e={time:t,title:ti,note:$('itNote').value.trim(),done:!!prev.done,at:prev.at||Date.now()};
+ state.itinerary[id]=e;upd({['itinerary.'+id]:e});itReset();render()});
+function itReset(){itEdit=null;$('itTime').value='';$('itTitle').value='';$('itNote').value='';$('itAdd').textContent='Add to timeline';$('itFormH').textContent='➕ Add an event';$('itCancel').classList.add('hidden')}
+$('itCancel').addEventListener('click',itReset);
+$('itList').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const it=state.itinerary||{};
+ if(b.dataset.itdone){const e=it[b.dataset.itdone];if(!e)return;e.done=!e.done;upd({['itinerary.'+b.dataset.itdone+'.done']:e.done});render()}
+ if(b.dataset.itedit){const e=it[b.dataset.itedit];if(!e)return;itEdit=b.dataset.itedit;$('itTime').value=e.time||'';$('itTitle').value=e.title;$('itNote').value=e.note||'';$('itAdd').textContent='Save changes';$('itFormH').textContent='✏️ Edit event';$('itCancel').classList.remove('hidden');$('itTitle').scrollIntoView({behavior:'smooth',block:'center'})}
+ if(b.dataset.itdel){const e=it[b.dataset.itdel];if(!e||!confirm('Delete “'+e.title+'”?'))return;delete it[b.dataset.itdel];upd({['itinerary.'+b.dataset.itdel]:FV.delete()});render()}});
+setInterval(()=>{if(!$('tabI').classList.contains('hidden'))renderItin()},60000);
 const code=getCode();if(code)start(code);else{$('gate').classList.remove('hidden');setSync('No code',true)}
 </script>
 </body>
