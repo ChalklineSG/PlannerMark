@@ -310,6 +310,7 @@ async function autoMark(){
   try{
     const now=new Date(),nm=now.getHours()*60+now.getMinutes(),today=ymd(now);
     for(const[tid,t]of Object.entries(todos)){const c=classes[t.classId];if(!t.auto||t.deleted||!c||!t.classDate)continue;
+      if(tid.startsWith('t_')&&!t.due&&!t.done){const d=parse(t.classDate);d.setMonth(d.getMonth()+3);await db.doc('todos/'+tid).update({due:ymd(d)})}
       if(t.text==='Mark '+c.name+' work'+(c.cover?' (cover)':''))await db.doc('todos/'+tid).update({text:'Mark '+DAYS[parse(t.classDate).getDay()]+' '+c.name+' '+fmtT(c.start)+' work'+(c.cover?' (cover)':'')})}
     for(let i=0;i<=7;i++){
       const ds=ymd(addD(now,-i));
@@ -320,7 +321,7 @@ async function autoMark(){
         const id=('m_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
         const nt='Mark '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' work'+(c.cover?' (cover)':'');
         if(c.cover&&c.transport){const tid=('t_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
-          if(!todos[tid]&&!(await db.doc('todos/'+tid).get()).exists)await db.doc('todos/'+tid).set({text:'Claim transport'+(c.room?' to '+c.room:'')+' for '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' cover',due:'',tag:'Admin',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()})}
+          if(!todos[tid]&&!(await db.doc('todos/'+tid).get()).exists)await db.doc('todos/'+tid).set({text:'Claim transport'+(c.room?' to '+c.room:'')+' for '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' cover',due:(()=>{const d=parse(ds);d.setMonth(d.getMonth()+3);return ymd(d)})(),tag:'Admin',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()})}
         if(todos[id])continue;
         const ref=db.doc('todos/'+id);const s=await ref.get();
         if(s.exists)continue;
