@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171923">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Party Missions">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Party Mission Tracker</title>
+<style>
+:root{--bg:#f5f3ef;--ink:#20212a;--muted:#747783;--card:#fff;--accent:#6c55d9;--accent2:#eeeaff;--line:#e8e6e1;--green:#16845b;--red:#b53d35;--shadow:0 5px 20px #24202a0c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:0 0 env(safe-area-inset-bottom)}
+header{background:#171923;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 20px;border-radius:0 0 22px 22px}
+header .eyebrow{font-size:11px;letter-spacing:1.7px;text-transform:uppercase;color:#c9c5e8;font-weight:800;display:flex;justify-content:space-between;gap:8px}
+#sync{letter-spacing:0;text-transform:none;font-weight:700;color:#9fe3c4}#sync.off{color:#ffb4ad}
+h1{font-size:26px;line-height:1.1;margin:7px 0 6px}header p{margin:0;color:#d4d4dc;font-size:13px}
+.wrap{max-width:720px;margin:auto;padding:14px 13px 40px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 14px}
+.stat{background:var(--card);border-radius:14px;padding:12px 10px;box-shadow:var(--shadow);text-align:center}
+.stat strong{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted);font-weight:700}
+.panel{background:var(--card);border-radius:16px;padding:14px;margin-bottom:13px;box-shadow:var(--shadow)}
+.panel h2{font-size:16px;margin:0 0 10px}
+.addrow{display:flex;gap:8px}.addrow input{min-width:0;flex:1}
+input,button,select{font:inherit}input[type=text]{border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:#fff;min-width:0}
+button{border:0;border-radius:11px;padding:11px 14px;font-weight:750;cursor:pointer}
+.primary{background:var(--accent);color:white}.secondary{background:var(--accent2);color:var(--accent)}.danger{background:#fff0ef;color:var(--red)}.small{padding:7px 10px;font-size:12px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.guest{border:1px solid var(--line);border-radius:14px;margin:9px 0;overflow:hidden}
+.guesthead{display:flex;align-items:center;gap:9px;padding:11px 12px;cursor:pointer;list-style:none}.guesthead::-webkit-details-marker{display:none}
+.guestname{font-weight:800;flex:1;min-width:0;overflow-wrap:anywhere}
+.guestname small{display:block;font-weight:600;color:var(--muted);font-size:11px}
+.total{font-size:14px;font-weight:850;color:var(--green);white-space:nowrap}
+.chev{color:var(--muted);transition:transform .15s}.guest[open] .chev{transform:rotate(180deg)}
+.guestbody{border-top:1px solid var(--line);padding:4px 12px 12px;background:#fdfdfd}
+.mission{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f0efec}
+.mission input[type=checkbox]{width:22px;height:22px;margin:1px 0 0;accent-color:var(--green);flex-shrink:0}
+.mission label,.mission .txt{flex:1;font-size:13px;color:#5d606b}.mission b{display:block;font-size:14px;color:var(--ink)}.reward{color:var(--green);font-weight:800}
+.don select{margin-top:8px}
+.guestfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;font-size:12px;color:var(--muted)}
+.exclusive{display:grid;gap:10px}.awardrow{display:grid;gap:5px}
+.awardrow label{font-size:12px;color:var(--muted);font-weight:750}
+select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink)}
+.leader{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line)}
+.leader:last-child{border:0}.rank{font-weight:900;color:var(--muted);width:26px}.leader .name{flex:1;font-weight:700}.money{font-weight:850;color:var(--green)}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px}
+.hidden{display:none!important}
+#gate{max-width:420px;margin:40px auto;padding:0 16px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
+@media(min-width:600px){.exclusive{grid-template-columns:1fr 1fr}.wrap{padding-top:20px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow"><span>Party night · live scoreboard</span><span id="sync">Connecting…</span></div><h1>Mission Money Tracker</h1><p>Tick off missions, crown the winners and keep the auction fortunes in check.</p></header>
+
+<div id="gate" class="hidden">
+  <section class="panel">
+    <h2>Enter the party code</h2>
+    <div class="addrow"><input id="codeIn" type="text" placeholder="PARTY-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off"><button class="primary" id="codeBtn">Open</button></div>
+    <p class="note">Ask the host for the code, or open the link they sent you.</p>
+  </section>
+</div>
+
+<main class="wrap hidden" id="app">
+  <section class="stats">
+    <div class="stat"><strong id="guestCount">0</strong><span>GUESTS</span></div>
+    <div class="stat"><strong id="cashTotal">$0</strong><span>CASH IN PLAY</span></div>
+    <div class="stat"><strong id="missionCount">0</strong><span>MISSIONS CLEARED</span></div>
+  </section>
+  <section class="panel">
+    <h2>👥 Guest mission cards</h2>
+    <div id="guestList"></div>
+    <div class="addrow" style="margin-top:12px"><input id="newGuest" type="text" placeholder="Add a guest" maxlength="40"><button class="primary" id="addBtn">Add</button></div>
+    <p class="note">Everyone starts with $50. Changes show up on every phone straight away.</p>
+  </section>
+  <section class="panel">
+    <h2>Exclusive awards</h2>
+    <div class="exclusive">
+      <div class="awardrow"><label for="karaokeWinner">🎤 Karaoke Champion · $20</label><select id="karaokeWinner"></select></div>
+      <div class="awardrow"><label for="dressWinner">✨ Best Dressed · $20</label><select id="dressWinner"></select></div>
+    </div>
+    <p class="note">Each award can go to one guest only. Select a different winner any time before the auction.</p>
+  </section>
+  <section class="panel">
+    <h2>🏆 Leaderboard</h2>
+    <div id="leaderboard"></div>
+  </section>
+  <section class="panel">
+    <h2>Data & controls</h2>
+    <div class="toolbar">
+      <button class="secondary" id="exportBtn">Export backup</button>
+      <button class="secondary" id="importBtn">Import backup</button>
+      <button class="danger" id="resetBtn">Reset all</button>
+      <input class="hidden" id="fileInput" type="file" accept="application/json">
+    </div>
+    <p class="note">Reset and import change the tracker on every phone.</p>
+  </section>
+  <footer>Synced live between phones</footer>
+</main>
+
+<script src="../vendor/firebase-app-compat.js"></script>
+<script src="../vendor/firebase-firestore-compat.js"></script>
+<script src="../config.js"></script>
+<script>
+const START=50;
+const missions=[
+ {id:'karaoke',name:'Karaoke Star',desc:'Sing 3 complete karaoke songs. A duet counts as one song for each participant.',pay:10},
+ {id:'puzzle',name:'Puzzle Master',desc:'Solve the giant Rubik’s Cube. YouTube tutorials are allowed.',pay:15},
+ {id:'piano',name:'Piano Star',desc:'Learn and play “Twinkle Twinkle Little Star” on Helena’s piano. Video submission must be perfect; live performance allows up to 3 mistakes.',pay:10},
+ {id:'pico',name:'Pico Park Champions',desc:'Complete World 2, Level 3. Every participant in the successful group earns $5.',pay:5},
+ {id:'jenga',name:'Jenga',desc:'Complete at least 3 levels without the tower collapsing. Maximum 3 people per attempt; each successful participant earns $5.',pay:5},
+ {id:'poster',name:'Picture Perfect',desc:'Recreate a famous movie poster with at least 4 people. Every participant earns $5.',pay:5},
+ {id:'rps',name:'Rock Paper Scissors',desc:'Challenge Darren or Ashika to a best-of-3 match. Beat either host to earn $5.',pay:5}
+];
+const DON_DESC='One attempt only. Guest draws first; Darren or Ashika draws second. Highest card wins. Rank: A, K, Q, J, 10 down to 2. If ranks tie, suits break the tie: ♠ Spades, ♥ Hearts, ♣ Clubs, ♦ Diamonds. Host always draws second.';
+const AWARDS=[{k:'karaoke',name:'Karaoke Champion',pay:20},{k:'dress',name:'Best Dressed',pay:20}];
+const initialNames=['Clara','Damien','Supra','Amani','Hakkim','Wan','Anna','Mia','Gašper','Kishen','Jessica'];
+function fresh(){const guests={};initialNames.forEach((name,i)=>guests['g'+(i+1)]={name,order:i+1,completed:{},don:''});return {guests,winners:{karaoke:'',dress:''}}}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'−$':'$')+Math.abs(n);
+let state=null,ref=null,FV=null;
+const guestArr=()=>Object.entries(state.guests||{}).map(([id,g])=>({id,...g,completed:g.completed||{}})).sort((a,b)=>(a.order||0)-(b.order||0));
+const done=g=>missions.filter(m=>g.completed[m.id]);
+function total(g){let t=START+done(g).reduce((s,m)=>s+m.pay,0);if(g.don==='won')t+=10;if(g.don==='lost')t-=10;AWARDS.forEach(a=>{if(state.winners&&state.winners[a.k]===g.id)t+=a.pay});return t}
+function summary(g){const p=done(g).map(m=>m.name);if(g.don)p.push('Double or Nothing '+(g.don==='won'?'won':'lost'));AWARDS.forEach(a=>{if(state.winners[a.k]===g.id)p.push(a.name)});return p.length?p.join(' · '):'No missions yet'}
+
+const openSet=new Set();
+function render(){
+ if(!state)return;
+ const gs=guestArr();state.winners=state.winners||{};
+ $('guestCount').textContent=gs.length;
+ $('cashTotal').textContent=money(gs.reduce((s,g)=>s+total(g),0));
+ $('missionCount').textContent=gs.reduce((n,g)=>n+done(g).length+(g.don==='won'?1:0),0);
+ const focus=document.activeElement&&document.activeElement.id;
+ $('guestList').innerHTML=gs.map(g=>`<details class="guest" data-id="${g.id}" ${openSet.has(g.id)?'open':''}><summary class="guesthead"><span class="guestname">${esc(g.name)}<small>${esc(summary(g))}</small></span><span class="total">${money(total(g))}</span><span class="chev">⌄</span></summary><div class="guestbody">${missions.map(m=>`<div class="mission"><input type="checkbox" id="m_${g.id}_${m.id}" data-guest="${g.id}" data-mission="${m.id}" ${g.completed[m.id]?'checked':''}><label for="m_${g.id}_${m.id}"><b>${m.name} <span class="reward">+$${m.pay}</span></b>${m.desc}</label></div>`).join('')}<div class="mission don"><span style="width:22px;flex-shrink:0"></span><div class="txt"><b>Double or Nothing</b><span class="reward">Win +$10 / Lose −$10</span><br>${DON_DESC}<select data-don="${g.id}"><option value="">Not attempted</option><option value="won" ${g.don==='won'?'selected':''}>Won (+$10)</option><option value="lost" ${g.don==='lost'?'selected':''}>Lost (−$10)</option></select></div></div><div class="guestfoot"><span>Starts with $${START}</span><button class="danger small" data-remove="${g.id}" type="button">Remove guest</button></div></div></details>`).join('')||'<p class="note">No guests yet. Add someone below.</p>';
+ const opts='<option value="">— No winner selected —</option>'+gs.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
+ AWARDS.forEach(a=>{const el=$(a.k+'Winner');el.innerHTML=opts;el.value=state.winners[a.k]||''});
+ $('leaderboard').innerHTML=[...gs].sort((a,b)=>total(b)-total(a)||a.name.localeCompare(b.name)).map((g,i)=>`<div class="leader"><span class="rank">${['🥇','🥈','🥉'][i]||(i+1)+'.'}</span><span class="name">${esc(g.name)}</span><span class="money">${money(total(g))}</span></div>`).join('')||'<p class="note">The leaderboard will appear when guests are added.</p>';
+ if(focus&&$(focus))$(focus).focus();
+}
+function setSync(t,off){const s=$('sync');s.textContent=t;s.classList.toggle('off',!!off)}
+function upd(obj){if(!ref)return;ref.update(obj).catch(e=>{setSync('Not saved: '+(e.code||e.message),true)})}
+
+$('guestList').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){d.open?openSet.add(d.dataset.id):openSet.delete(d.dataset.id)}},true);
+$('guestList').addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.mission){const g=state.guests[t.dataset.guest];if(!g)return;g.completed=g.completed||{};if(t.checked)g.completed[t.dataset.mission]=true;else delete g.completed[t.dataset.mission];
+  upd({[`guests.${t.dataset.guest}.completed.${t.dataset.mission}`]:t.checked?true:FV.delete()});render()}
+ if(t.dataset.don){const g=state.guests[t.dataset.don];if(!g)return;g.don=t.value;upd({[`guests.${t.dataset.don}.don`]:t.value});render()}});
+$('guestList').addEventListener('click',e=>{const id=e.target.dataset.remove;if(!id)return;const g=state.guests[id];if(!g||!confirm('Remove '+g.name+' from the tracker?'))return;
+ const u={[`guests.${id}`]:FV.delete()};AWARDS.forEach(a=>{if(state.winners[a.k]===id)u[`winners.${a.k}`]=''});delete state.guests[id];upd(u);render()});
+$('addBtn').addEventListener('click',()=>{const name=$('newGuest').value.trim();if(!name)return;
+ if(guestArr().some(g=>g.name.toLowerCase()===name.toLowerCase())){alert('That guest is already on the list.');return}
+ const id='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);const order=Math.max(0,...guestArr().map(g=>g.order||0))+1;
+ const g={name,order,completed:{},don:''};state.guests[id]=g;upd({[`guests.${id}`]:g});$('newGuest').value='';render()});
+$('newGuest').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click()});
+AWARDS.forEach(a=>$(a.k+'Winner').addEventListener('change',e=>{state.winners[a.k]=e.target.value;upd({[`winners.${a.k}`]:e.target.value});render()}));
+$('resetBtn').addEventListener('click',()=>{if(confirm('Reset ALL guests, mission ticks and winners on every phone back to the original list?')){state=fresh();ref.set(state);render()}});
+$('exportBtn').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='party-mission-backup.json';document.body.append(a);a.click();a.remove()});
+$('importBtn').addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+ try{const x=JSON.parse(await f.text());if(!x.guests||typeof x.guests!=='object'||Array.isArray(x.guests))throw Error();
+  if(confirm('Replace the tracker on every phone with this backup?')){state={guests:x.guests,winners:x.winners||{karaoke:'',dress:''}};ref.set(state);render()}}
+ catch(err){alert('That file does not look like a valid tracker backup.')}e.target.value=''});
+
+// Party code: from ?k= in the link, else remembered on this device, else ask.
+const CODE_KEY='partyTrackerCode';
+function getCode(){const k=new URLSearchParams(location.search).get('k');if(k){localStorage.setItem(CODE_KEY,k);return k}return localStorage.getItem(CODE_KEY)}
+function start(code){
+ $('gate').classList.add('hidden');$('app').classList.remove('hidden');
+ const cfg=window.PLANNER_FIREBASE_CONFIG;
+ if(!window.firebase||!cfg){setSync('Offline: sync not loaded',true);return}
+ if(!firebase.apps.length)firebase.initializeApp(cfg);
+ const fs=firebase.firestore();FV=firebase.firestore.FieldValue;
+ fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+ ref=fs.collection('partyTrackers').doc(code);
+ ref.onSnapshot({includeMetadataChanges:true},s=>{
+  if(!s.exists){if(!s.metadata.fromCache){state=fresh();ref.set(state).catch(e=>setSync('Not saved: '+e.code,true))}return}
+  state=s.data();state.guests=state.guests||{};state.winners=state.winners||{};render();
+  setSync(s.metadata.hasPendingWrites?'Saving…':s.metadata.fromCache?'Offline (will sync)':'● Live',s.metadata.fromCache)
+ },e=>setSync(e.code==='permission-denied'?'Code not accepted':'Not syncing: '+e.code,true));
+}
+$('codeBtn').addEventListener('click',()=>{const c=$('codeIn').value.trim().toUpperCase();if(c.length<20){alert('That code looks too short.');return}localStorage.setItem(CODE_KEY,c);start(c)});
+const code=getCode();if(code)start(code);else{$('gate').classList.remove('hidden');setSync('No code',true)}
+</script>
+</body>
+</html>
