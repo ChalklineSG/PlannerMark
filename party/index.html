@@ -272,7 +272,18 @@ const EMERGENCY=[
  ['The bluff (once only)','Give one confidently misleading answer to a yes/no question. If challenged: “I said what I said.”']
 ];
 const A=()=>{state.auction=state.auction||{};const a=state.auction;a.sales=a.sales||{};a.hints=a.hints||{};a.bribes=a.bribes||{};return a};
-function spent(g){const a=A();let s=0;for(const b of BAGS){const x=a.sales[b.id];if(x&&x.winner===g.id)s+=+x.price||0}for(const br of Object.values(a.bribes))s+=+((br.shares||{})[g.id]||0);return s}
+const saleShares=x=>x?(x.shares||(x.winner?{[x.winner]:+x.price||0}:{})):{};
+function spent(g){const a=A();let s=0;for(const b of BAGS)s+=+(saleShares(a.sales[b.id])[g.id]||0);for(const br of Object.values(a.bribes))s+=+((br.shares||{})[g.id]||0);return s}
+const drafts={};
+function draftOf(bag){if(!drafts[bag]||!drafts[bag].touched){const x=A().sales[bag];const sh=saleShares(x);drafts[bag]={sel:Object.keys(sh),price:x?String(x.price):'',shares:Object.fromEntries(Object.entries(sh).map(([k,v])=>[k,String(v)])),edited:!!(x&&Object.keys(sh).length>1)}}return drafts[bag]}
+function evenSplit(d){const n=d.sel.length,p=Math.round(+d.price)||0;if(!n)return;const base=Math.floor(p/n);let r=p-base*n;d.shares={};d.sel.forEach(id=>{d.shares[id]=String(base+(r>0?1:0));r--})}
+function saleBox(b){const d=draftOf(b.id),s=A().sales[b.id],gs=guestArr();const back=saleShares(s);
+ const sum=d.sel.reduce((t,id)=>t+(Math.round(+d.shares[id])||0),0),p=Math.round(+d.price)||0;
+ return `<div class="salebox"><b style="font-size:13px">Record the sale <span class="note" style="font-weight:600">(tap everyone who pooled)</span></b>
+  <div class="chips">${gs.map(g=>`<button type="button" class="chip ${d.sel.includes(g.id)?'on':''}" data-sw="${b.id}" data-g="${g.id}">${esc(g.name)} · ${money(total(g)+(+back[g.id]||0))}</button>`).join('')}</div>
+  <input type="number" inputmode="numeric" min="0" step="5" placeholder="Winning bid $" data-price="${b.id}" value="${esc(d.price)}">
+  ${d.sel.length>1?`<div style="display:grid;gap:6px">${d.sel.map(id=>`<div class="row2" style="align-items:center"><span style="font-size:13px;font-weight:700">${esc(nameOf(id))} pays</span><input type="number" inputmode="numeric" min="0" data-share="${b.id}" data-g="${id}" value="${esc(d.shares[id]||'')}"></div>`).join('')}<span class="note" style="margin:0;${d.price!==''&&sum!==p?'color:var(--red);font-weight:700':''}">Shares add up to $${sum}${d.price!==''?' of $'+p:''}. Split evenly unless you change them.</span></div>`:''}
+  <div class="row2"><button class="primary" data-sell="${b.id}">${s?'Update sale':'Sold!'}</button>${s?`<button class="danger" data-unsell="${b.id}">Undo sale</button>`:''}</div></div>`}
 const nameOf=id=>(state.guests[id]||{}).name||'(removed)';
 let brSel=new Set(),openBags=new Set();
 function renderAuction(){
@@ -280,7 +291,7 @@ function renderAuction(){
  $('openScript').innerHTML=OPENING.map(([k,t])=>`<p class="${k}">${t}</p>`).join('');
  $('emScript').innerHTML=EMERGENCY.map(([k,t])=>`<p class="qa"><b>${k}:</b> ${t}</p>`).join('');
  $('revScript').innerHTML=`<p class="dir">Call all six winners to the front. Open the bags one at a time, in bag order. Wait for the reaction before each line.</p><p class="say">“The moment of truth. Six bags, six winners, and at least a few bad decisions. Bag 1, let’s see what you’ve got.”</p>`+
-  BAGS.map((b,i)=>`<p class="qa"><b>Bag ${i+1} · ${b.gift}</b>${a.sales[b.id]?` <span class="sold">(${esc(nameOf(a.sales[b.id].winner))})</span>`:''}<br>“${b.reveal}”</p>`).join('')+
+  BAGS.map((b,i)=>`<p class="qa"><b>Bag ${i+1} · ${b.gift}</b>${a.sales[b.id]?` <span class="sold">(${Object.keys(saleShares(a.sales[b.id])).map(nameOf).map(esc).join(' + ')})</span>`:''}<br>“${b.reveal}”</p>`).join('')+
   `<p class="say">“Let’s hear it one more time for our winners, our losers, and everyone who paid good money for a hint. Thank you for spending your hard-earned Supra Dollars. Remember, all sales are final. Good night, and Merry Christmas!”</p>`;
  $('brMenu').innerHTML=BRIBES.map(b=>`<tr><td>$${b.cost}</td><td><b>${b.name}</b><br>${b.say}</td></tr>`).join('');
  const bagSel=$('brBag').value;$('brBag').innerHTML=BAGS.map((b,i)=>`<option value="${b.id}">Bag ${i+1}</option>`).join('');if(bagSel)$('brBag').value=bagSel;
@@ -290,9 +301,10 @@ function renderAuction(){
  const list=Object.entries(a.bribes).sort((x,y)=>(y[1].at||0)-(x[1].at||0));
  $('brList').innerHTML=list.map(([id,br])=>{const t=BRIBES.find(x=>x.id===br.type)||{name:br.type};const bi=BAGS.findIndex(x=>x.id===br.bag);
   return `<div class="bribe"><div><b>Bag ${bi+1} · ${t.name}</b> ($${br.amount})<br><span class="note" style="margin:0">${Object.entries(br.shares||{}).map(([gid,v])=>esc(nameOf(gid))+' $'+v).join(', ')}</span></div><button class="danger small" data-brdel="${id}">Undo</button></div>`}).join('');
- const keep={};document.querySelectorAll('#bagList [data-price],#bagList [data-win]').forEach(el=>{keep[(el.dataset.price?'p':'w')+(el.dataset.price||el.dataset.win)]=el.value});const foc=document.activeElement;const focKey=foc&&foc.closest&&foc.closest('#bagList')&&(foc.dataset.price?'p'+foc.dataset.price:foc.dataset.win?'w'+foc.dataset.win:'');
+
+ const fe=document.activeElement;const focKey=fe&&fe.closest&&fe.closest('#bagList')&&(fe.dataset.price?`[data-price="${fe.dataset.price}"]`:fe.dataset.share?`[data-share="${fe.dataset.share}"][data-g="${fe.dataset.g}"]`:'');
  $('bagList').innerHTML=BAGS.map((b,i)=>{const s=a.sales[b.id];
-  return `<section class="panel script"><details data-bag="${b.id}" ${openBags.has(b.id)?'open':''}><summary class="guesthead" style="padding:0"><span class="guestname" style="font-size:16px">🎁 Bag ${i+1}<small>${s?'':'Not sold yet'}</small></span>${s?`<span class="sold">Sold to ${esc(nameOf(s.winner))} · $${s.price}</span>`:'<span class="open">OPEN</span>'}<span class="chev">⌄</span></summary>
+  return `<section class="panel script"><details data-bag="${b.id}" ${openBags.has(b.id)?'open':''}><summary class="guesthead" style="padding:0"><span class="guestname" style="font-size:16px">🎁 Bag ${i+1}<small>${s?'':'Not sold yet'}</small></span>${s?`<span class="sold">Sold to ${Object.keys(saleShares(s)).map(nameOf).map(esc).join(' + ')} · $${s.price}</span>`:'<span class="open">OPEN</span>'}<span class="chev">⌄</span></summary>
   <div style="margin-top:12px">
    <h3>Introduce</h3><p class="say">${b.intro}</p>
    <h3>Hints (vaguest first, tick when used)</h3>${b.hints.map((h,j)=>{const k=b.id+'_'+j;return `<label class="hint ${a.hints[k]?'used':''}"><input type="checkbox" data-hint="${k}" ${a.hints[k]?'checked':''}><span>“${h}”</span></label>`}).join('')}
@@ -300,25 +312,27 @@ function renderAuction(){
    <h3>Room clue ($40 bribe)</h3><p class="say">“${b.room}”</p>
    <h3>When bidding slows</h3><p class="say">“${b.mislead}”</p>
    <h3>Sold</h3><p class="say">“${b.sold}”</p>
-   <div class="salebox"><b style="font-size:13px">Record the sale</b>
-    <div class="row2"><select data-win="${b.id}"><option value="">Winner…</option>${gs.map(g=>`<option value="${g.id}" ${s&&s.winner===g.id?'selected':''}>${esc(g.name)} (${money(total(g)+(s&&s.winner===g.id?+s.price:0))})</option>`).join('')}</select><input type="number" inputmode="numeric" min="0" step="5" placeholder="Winning bid $" data-price="${b.id}" value="${s?s.price:''}"></div>
-    <div class="row2"><button class="primary" data-sell="${b.id}">${s?'Update sale':'Sold!'}</button>${s?`<button class="danger" data-unsell="${b.id}">Undo sale</button>`:''}</div>
-   </div>
+   ${saleBox(b)}
    <details class="secret"><summary>Hosts only: what's inside</summary><p class="qa" style="margin-top:6px"><b>${b.gift}</b> (${b.kind})</p></details>
   </div></details></section>`}).join('');
- document.querySelectorAll('#bagList [data-price],#bagList [data-win]').forEach(el=>{const k=(el.dataset.price?'p':'w')+(el.dataset.price||el.dataset.win);if(k in keep)el.value=keep[k];if(k===focKey)el.focus()});
+ if(focKey){const el=document.querySelector(focKey);if(el){el.focus();const v=el.value;el.value='';el.value=v}}
 }
 $('tbM').onclick=()=>{$('tbM').classList.add('on');$('tbA').classList.remove('on');$('tabM').classList.remove('hidden');$('tabA').classList.add('hidden')};
 $('tbA').onclick=()=>{$('tbA').classList.add('on');$('tbM').classList.remove('on');$('tabA').classList.remove('hidden');$('tabM').classList.add('hidden')};
 $('bagList').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bag){d.open?openBags.add(d.dataset.bag):openBags.delete(d.dataset.bag)}},true);
 $('bagList').addEventListener('change',e=>{const k=e.target.dataset.hint;if(!k)return;const a=A();if(e.target.checked)a.hints[k]=true;else delete a.hints[k];upd({[`auction.hints.${k}`]:e.target.checked?true:FV.delete()});render()});
 $('bagList').addEventListener('click',e=>{const t=e.target,a=A();
- if(t.dataset.sell){const id=t.dataset.sell;const w=document.querySelector(`[data-win="${id}"]`).value;const p=Math.round(+document.querySelector(`[data-price="${id}"]`).value);
-  if(!w){alert('Pick the winner first.');return}if(!(p>=0)||document.querySelector(`[data-price="${id}"]`).value===''){alert('Type the winning bid.');return}
-  const g=guestArr().find(x=>x.id===w);const prev=a.sales[id]&&a.sales[id].winner===w?+a.sales[id].price:0;const left=total(g)+prev;
-  if(p>left&&!confirm(`${g.name} only has ${money(left)}. Record $${p} anyway?`))return;
-  a.sales[id]={winner:w,price:p};upd({[`auction.sales.${id}`]:{winner:w,price:p}});render()}
- if(t.dataset.unsell){const id=t.dataset.unsell;if(!confirm('Undo this sale and give the money back?'))return;delete a.sales[id];upd({[`auction.sales.${id}`]:FV.delete()});render()}});
+ if(t.dataset.sw){const d=draftOf(t.dataset.sw),g=t.dataset.g;d.touched=true;d.edited=false;d.sel=d.sel.includes(g)?d.sel.filter(x=>x!==g):[...d.sel,g];evenSplit(d);render();return}
+ if(t.dataset.sell){const id=t.dataset.sell,d=draftOf(id);const p=Math.round(+d.price);
+  if(!d.sel.length){alert('Tap the winner (or everyone who pooled) first.');return}if(d.price===''||!(p>=0)){alert('Type the winning bid.');return}
+  if(d.sel.length===1)d.shares={[d.sel[0]]:String(p)};
+  const shares={};d.sel.forEach(g=>shares[g]=Math.round(+d.shares[g])||0);const sum=Object.values(shares).reduce((x,y)=>x+y,0);
+  if(sum!==p){alert(`The shares add up to $${sum}, but the bid is $${p}. Fix the amounts first.`);return}
+  const back=saleShares(a.sales[id]);const short=d.sel.filter(g=>shares[g]>total(guestArr().find(x=>x.id===g))+(+back[g]||0)).map(nameOf);
+  if(short.length&&!confirm(`${short.join(', ')} can't cover their share. Record it anyway?`))return;
+  const sale={price:p,shares,winner:d.sel[0]};a.sales[id]=sale;delete drafts[id];upd({[`auction.sales.${id}`]:sale});render()}
+ if(t.dataset.unsell){const id=t.dataset.unsell;if(!confirm('Undo this sale and give the money back?'))return;delete a.sales[id];delete drafts[id];upd({[`auction.sales.${id}`]:FV.delete()});render()}});
+$('bagList').addEventListener('input',e=>{const t=e.target;if(t.dataset.price){const d=draftOf(t.dataset.price);d.touched=true;d.price=t.value;if(!d.edited)evenSplit(d);render()}else if(t.dataset.share){const d=draftOf(t.dataset.share);d.touched=true;d.shares[t.dataset.g]=t.value;d.edited=true;render()}});
 $('brGuests').addEventListener('click',e=>{const id=e.target.dataset.br;if(!id)return;brSel.has(id)?brSel.delete(id):brSel.add(id);renderAuction()});
 $('brAdd').addEventListener('click',()=>{const ids=[...brSel];if(!ids.length){alert('Tap the guest (or guests) paying first.');return}
  const t=BRIBES.find(x=>x.id===$('brType').value);const n=ids.length;const base=Math.floor(t.cost/n);let rem=t.cost-base*n;const shares={};ids.forEach(id=>{shares[id]=base+(rem>0?1:0);rem--});
