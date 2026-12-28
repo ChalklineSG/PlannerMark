@@ -191,6 +191,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
  <div id="cRange"><div class="row"><label>Starts from<input type="date" id="cFrom"></label><label id="cUntilL" hidden>Ends on<input type="date" id="cUntil"></label></div><label class="chk" style="margin-top:8px"><input type="checkbox" id="cNoEnd" checked> No end date</label></div>
  <div class="sw" id="cCol" aria-label="Colour"></div>
  <label class="chk" id="cCoverL"><input type="checkbox" id="cCover"> Cover class</label>
+ <label class="chk" id="cTrL" hidden style="margin-left:26px"><input type="checkbox" id="cTr"> I need to claim transport for this cover</label>
  <label class="chk" id="cMarkL"><input type="checkbox" id="cMark" checked> Add a marking task when the class ends</label>
  <div class="acts"><button type="button" class="btn ghost l" id="cDel" hidden>Delete</button><button type="button" class="btn" id="cSkip" hidden>Cancel this date only</button><button type="button" class="btn" id="cMove" hidden>Reschedule this date</button><button type="button" class="btn" id="cCopy" hidden>Copy</button><button type="button" class="btn" value="cancel" id="cClose">Close</button><button class="btn pri" id="cSave">Save</button></div>
 </form></dialog>
@@ -318,6 +319,8 @@ async function autoMark(){
         if(ds===today&&mins(c.end)>nm)continue;
         const id=('m_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
         const nt='Mark '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' work'+(c.cover?' (cover)':'');
+        if(c.cover&&c.transport){const tid=('t_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
+          if(!todos[tid]&&!(await db.doc('todos/'+tid).get()).exists)await db.doc('todos/'+tid).set({text:'Claim transport'+(c.room?' to '+c.room:'')+' for '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' cover',due:'',tag:'Admin',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()})}
         if(todos[id])continue;
         const ref=db.doc('todos/'+id);const s=await ref.get();
         if(s.exists)continue;
@@ -386,7 +389,7 @@ function openClass(id,ds){
   $('cStart').value=c.start||'17:00';$('cEnd').value=c.end||'19:00';
   $('cFrom').value=c.from||'';$('cUntil').value=c.until||'';$('cNoEnd').checked=!c.until;$('cUntilL').hidden=!c.until;
   cColor=c.color||COLS[Object.keys(classes).length%COLS.length];paintCol();
-  $('cCover').checked=!!c.cover;$('cMark').checked=c.mark!==false;$('cHead').value=c.head??'';$('cInstr').value=c.instr||'';catUI();
+  $('cCover').checked=!!c.cover;$('cTr').checked=!!c.transport;$('cMark').checked=c.mark!==false;$('cHead').value=c.head??'';$('cInstr').value=c.instr||'';catUI();
   $('cDel').hidden=!id;
   moveMode=false;$('cCopy').hidden=!id||c.cat==='Leave';
   const sk=id&&ds&&c.type!=='once';$('cSkip').hidden=!sk;$('cMove').hidden=!sk;
@@ -399,7 +402,8 @@ function openClass(id,ds){
 function catUI(){const L=$('cCat').value==='Leave';if(L)setType('once');for(const i of['cType','cDayL','cRange','cTimes','cRoomL','cCol'])$(i).hidden=L||(i==='cDayL'&&cType!=='weekly')||(i==='cRange'&&cType!=='weekly');$('cDateL').hidden=!L&&cType!=='once';$('cDate2L').hidden=!L;$('cDateT').textContent=L?'From':'Date';if(L&&!$('cDate2').value)$('cDate2').value=$('cDate').value;
   $('cListL').hidden=!['Class','Stand-in'].includes($('cCat').value);if(typeof attUI==='function')attUI();
   const SI=$('cCat').value==='Stand-in';$('cStandR').hidden=!SI;$('cRoomT').textContent=SI?'Classroom':'Room or place';
-  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave','Stand-in':'e.g. Sec 2 stand-in'})[$('cCat').value]||''}
+  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cTrL').hidden=!k||!$('cCover').checked;$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave','Stand-in':'e.g. Sec 2 stand-in'})[$('cCat').value]||''}
+$('cCover').addEventListener('change',catUI);
 $('cCat').onchange=()=>{if(!editC&&$('cCat').value==='Stand-in'){setType('once');$('cEnd').value=hm(mins($('cStart').value)+15)}catUI();if(!editC){const m={Meeting:COLS[5],'PD course':COLS[4],Event:COLS[3],Leave:COLS[2],'Stand-in':COLS[2]}[$('cCat').value];if(m){cColor=m;paintCol()}}};
 $('cStart').addEventListener('change',()=>{if($('cCat').value==='Stand-in')$('cEnd').value=hm(mins($('cStart').value)+15)});
 $('cNoEnd').onchange=()=>{$('cUntilL').hidden=$('cNoEnd').checked;if($('cNoEnd').checked)$('cUntil').value=''};
@@ -416,7 +420,7 @@ $('clsForm').onsubmit=async e=>{
     $('clsDlg').close();try{await (editC?db.doc('classes/'+editC):db.collection('classes').doc()).set(c);toast('Leave saved')}catch(err){toast('Could not save: '+(err.code||err))}return}
   if(mins($('cEnd').value)<=mins($('cStart').value)){toast('End time must be after start time.');return}
   const old=editC?classes[editC]:{};
-  const c={cat:$('cCat').value,name:$('cName').value.trim(),room:$('cRoom').value.trim(),type:cType,start:$('cStart').value,end:$('cEnd').value,color:cColor,cover:$('cCat').value==='Class'&&$('cCover').checked,mark:$('cCat').value==='Class'&&$('cMark').checked,skips:old.skips||[],since:old.since||ymd(new Date())};
+  const c={cat:$('cCat').value,name:$('cName').value.trim(),room:$('cRoom').value.trim(),type:cType,start:$('cStart').value,end:$('cEnd').value,color:cColor,cover:$('cCat').value==='Class'&&$('cCover').checked,transport:$('cCat').value==='Class'&&$('cCover').checked&&$('cTr').checked,mark:$('cCat').value==='Class'&&$('cMark').checked,skips:old.skips||[],since:old.since||ymd(new Date())};
   if(cType==='weekly'){c.day=Number($('cDay').value);c.from=$('cFrom').value;c.until=$('cNoEnd').checked?'':$('cUntil').value}else c.date=$('cDate').value;
   if(['Class','Stand-in'].includes(c.cat)&&$('cList').value){c.list=$('cList').value;if(old.att)c.att=old.att}
   if(c.cat==='Stand-in'){c.head=$('cHead').value===''?'':Number($('cHead').value);c.instr=$('cInstr').value.trim();if(!c.name)c.name='Stand-in'}
