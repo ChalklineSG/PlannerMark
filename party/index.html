@@ -48,6 +48,21 @@ select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;b
 .toolbar{display:flex;flex-wrap:wrap;gap:7px}
 .hidden{display:none!important}
 #gate{max-width:420px;margin:40px auto;padding:0 16px}
+
+.tabs{display:flex;gap:6px;background:#e9e6e0;border-radius:13px;padding:4px;margin:0 0 14px;position:sticky;top:6px;z-index:5;box-shadow:var(--shadow)}
+.tabs button{flex:1;background:transparent;color:var(--muted);padding:10px}.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0001}
+.script p{margin:0 0 9px;font-size:14px}.script .say{background:#f6f4ff;border-left:3px solid var(--accent);padding:8px 10px;border-radius:0 9px 9px 0}
+.script .dir{color:var(--muted);font-style:italic;font-size:13px}.script h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.hint{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:14px}.hint input{width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;margin-top:1px}.hint.used span{color:var(--muted);text-decoration:line-through}
+.qa{font-size:13.5px;margin:0 0 7px}.qa i{color:var(--muted)}
+.salebox{background:#f4f2ee;border-radius:12px;padding:10px;margin-top:12px;display:grid;gap:8px}
+.row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}
+input[type=number]{border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;width:100%}
+.sold{font-size:12px;font-weight:800;color:var(--green)}.open{font-size:12px;font-weight:800;color:var(--accent)}
+.secret{margin-top:10px;font-size:12px}.secret summary{cursor:pointer;color:var(--muted);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#f1efea;color:var(--ink);padding:7px 10px;border-radius:20px;font-size:13px;font-weight:700}.chip.on{background:var(--accent);color:#fff}
+.bribe{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.bribe div{flex:1}.bribe:last-child{border:0}
+table.menu{width:100%;border-collapse:collapse;font-size:13px}table.menu td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}table.menu td:first-child{font-weight:800;color:var(--green);white-space:nowrap}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
 @media(min-width:600px){.exclusive{grid-template-columns:1fr 1fr}.wrap{padding-top:20px}}
 </style>
@@ -66,9 +81,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
 <main class="wrap hidden" id="app">
   <section class="stats">
     <div class="stat"><strong id="guestCount">0</strong><span>GUESTS</span></div>
-    <div class="stat"><strong id="cashTotal">$0</strong><span>CASH IN PLAY</span></div>
+    <div class="stat"><strong id="cashTotal">$0</strong><span>CASH LEFT</span></div>
     <div class="stat"><strong id="missionCount">0</strong><span>MISSIONS CLEARED</span></div>
   </section>
+  <nav class="tabs"><button id="tbM" class="on">🎯 Missions</button><button id="tbA">🔨 Auction</button></nav>
+  <div id="tabM">
   <section class="panel">
     <h2>👥 Guest mission cards</h2>
     <div id="guestList"></div>
@@ -83,6 +100,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
     </div>
     <p class="note">Each award can go to one guest only. Select a different winner any time before the auction.</p>
   </section>
+  </div>
+  <div id="tabA" class="hidden">
+    <section class="panel script"><details><summary><b>🎙️ Opening script</b></summary><div id="openScript" style="margin-top:10px"></div></details></section>
+    <section class="panel"><h2>💰 Record a bribe</h2>
+      <div class="salebox" style="margin-top:0">
+        <div class="row2"><select id="brBag"></select><select id="brType"></select></div>
+        <div class="chips" id="brGuests"></div>
+        <button class="primary" id="brAdd">Record bribe</button>
+        <p class="note" id="brNote" style="margin:0">Pick one guest, or several if they pool. The cost is split between them.</p>
+      </div>
+      <div id="brList" style="margin-top:8px"></div>
+      <details class="secret"><summary>Bribe menu and what to say</summary><table class="menu" id="brMenu"></table></details>
+    </section>
+    <div id="bagList"></div>
+    <section class="panel script"><details><summary><b>🆘 Emergency lines</b></summary><div id="emScript" style="margin-top:10px"></div></details></section>
+    <section class="panel script"><details><summary><b>🎁 Grand reveal (after all six are sold)</b></summary><div id="revScript" style="margin-top:10px"></div></details></section>
+  </div>
   <section class="panel">
     <h2>🏆 Leaderboard</h2>
     <div id="leaderboard"></div>
@@ -117,7 +151,7 @@ const missions=[
 const DON_DESC='One attempt only. Guest draws first; Darren or Ashika draws second. Highest card wins. Rank: A, K, Q, J, 10 down to 2. If ranks tie, suits break the tie: ♠ Spades, ♥ Hearts, ♣ Clubs, ♦ Diamonds. Host always draws second.';
 const AWARDS=[{k:'karaoke',name:'Karaoke Champion',pay:20},{k:'dress',name:'Best Dressed',pay:20}];
 const initialNames=['Clara','Damien','Supra','Amani','Hakkim','Wan','Anna','Mia','Gašper','Kishen','Jessica'];
-function fresh(){const guests={};initialNames.forEach((name,i)=>guests['g'+(i+1)]={name,order:i+1,completed:{},don:''});return {guests,winners:{karaoke:'',dress:''}}}
+function fresh(){const guests={};initialNames.forEach((name,i)=>guests['g'+(i+1)]={name,order:i+1,completed:{},don:''});return {guests,winners:{karaoke:'',dress:''},auction:{sales:{},hints:{},bribes:{}}}}
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -125,8 +159,8 @@ const money=n=>(n<0?'−$':'$')+Math.abs(n);
 let state=null,ref=null,FV=null;
 const guestArr=()=>Object.entries(state.guests||{}).map(([id,g])=>({id,...g,completed:g.completed||{}})).sort((a,b)=>(a.order||0)-(b.order||0));
 const done=g=>missions.filter(m=>g.completed[m.id]);
-function total(g){let t=START+done(g).reduce((s,m)=>s+m.pay,0);if(g.don==='won')t+=10;if(g.don==='lost')t-=10;AWARDS.forEach(a=>{if(state.winners&&state.winners[a.k]===g.id)t+=a.pay});return t}
-function summary(g){const p=done(g).map(m=>m.name);if(g.don)p.push('Double or Nothing '+(g.don==='won'?'won':'lost'));AWARDS.forEach(a=>{if(state.winners[a.k]===g.id)p.push(a.name)});return p.length?p.join(' · '):'No missions yet'}
+function total(g){let t=START+done(g).reduce((s,m)=>s+m.pay,0);if(g.don==='won')t+=10;if(g.don==='lost')t-=10;AWARDS.forEach(a=>{if(state.winners&&state.winners[a.k]===g.id)t+=a.pay});return t-spent(g)}
+function summary(g){const p=done(g).map(m=>m.name);if(g.don)p.push('Double or Nothing '+(g.don==='won'?'won':'lost'));AWARDS.forEach(a=>{if(state.winners[a.k]===g.id)p.push(a.name)});const sp=spent(g);if(sp)p.push('Spent $'+sp);return p.length?p.join(' · '):'No missions yet'}
 
 const openSet=new Set();
 function render(){
@@ -140,6 +174,7 @@ function render(){
  const opts='<option value="">— No winner selected —</option>'+gs.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
  AWARDS.forEach(a=>{const el=$(a.k+'Winner');el.innerHTML=opts;el.value=state.winners[a.k]||''});
  $('leaderboard').innerHTML=[...gs].sort((a,b)=>total(b)-total(a)||a.name.localeCompare(b.name)).map((g,i)=>`<div class="leader"><span class="rank">${['🥇','🥈','🥉'][i]||(i+1)+'.'}</span><span class="name">${esc(g.name)}</span><span class="money">${money(total(g))}</span></div>`).join('')||'<p class="note">The leaderboard will appear when guests are added.</p>';
+ renderAuction();
  if(focus&&$(focus))$(focus).focus();
 }
 function setSync(t,off){const s=$('sync');s.textContent=t;s.classList.toggle('off',!!off)}
@@ -163,8 +198,134 @@ $('exportBtn').addEventListener('click',()=>{const a=document.createElement('a')
 $('importBtn').addEventListener('click',()=>$('fileInput').click());
 $('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
  try{const x=JSON.parse(await f.text());if(!x.guests||typeof x.guests!=='object'||Array.isArray(x.guests))throw Error();
-  if(confirm('Replace the tracker on every phone with this backup?')){state={guests:x.guests,winners:x.winners||{karaoke:'',dress:''}};ref.set(state);render()}}
+  if(confirm('Replace the tracker on every phone with this backup?')){state={guests:x.guests,winners:x.winners||{karaoke:'',dress:''},auction:x.auction||{}};ref.set(state);render()}}
  catch(err){alert('That file does not look like a valid tracker backup.')}e.target.value=''});
+
+// ---------- Auction ----------
+const BAGS=[
+ {id:'caffeine',gift:'Caffeine Collection',kind:'Genuine',
+  intro:'“Lot number one. For the tired, the overworked, and anyone who’s ever hit snooze. The description: <b>‘For those who need a little help getting started in the morning.’</b> Some people wake up naturally energised. Others require a little assistance. This package is designed for the ambitious, the hardworking, and those who simply cannot function before their first cup of something warm. Whether you’re a coffee enthusiast, a tea connoisseur, or someone who just enjoys holding a warm beverage while pretending to have their life together, this collection has you covered. Perfect for slow mornings, long afternoons, and those late nights when deadlines refuse to respect your personal boundaries. This isn’t just a gift. It’s an investment in your daily productivity. Opening bid, $45. Wake up and bid!”',
+  hints:['It contains multiple ways to wake yourself up.','This gift is best enjoyed hot.','You may find yourself reaching for it every morning.','It could become an addiction.'],
+  qa:[['Will it help me stay awake?','I cannot guarantee productivity, but I can guarantee the possibility of a more energetic personality.'],['Is it suitable for everyday use?','I would say it is practically designed for that.']],
+  room:'The kitchen. Or wherever you happen to be at 7am.',mislead:'This is the gift that could change your mornings forever.',sold:'Going once... going twice... SOLD! Your mornings will never be the same. For better or worse.',reveal:'Your mornings have officially changed forever.'},
+ {id:'empty',gift:'Empty Promise',kind:'Gag',
+  intro:'<i>(Lift the bag reverently.)</i> “Lot number two. Handle with extreme care. Ladies and gentlemen, this next gift is something truly special. In a world where everyone is chasing the latest gadget, this gift dares to be different. <b>It is a statement piece. A conversation starter. A reminder that the best things in life are rarely what you expect.</b> It is timeless, it is versatile, and I promise you, nobody else at this party will own anything quite like it. Who says you need to spend a fortune to feel rich? Bidding opens at $45. Do I hear $45?”',
+  hints:['The value of this gift is... debatable.','It’s what’s inside that counts. Allegedly.','You could say this gift has a lot of empty potential.'],
+  qa:[['Is it valuable?','Value is subjective.'],['Is it worth the money?','Some people pay thousands for art. Who am I to judge?']],
+  room:'Honestly? It would fit in any room you like.',mislead:'Sometimes, the most meaningful gifts are the ones that money cannot buy.',sold:'Going once... going twice... SOLD! Congratulations. You’ve made an investment.',reveal:'Zero returns, exactly as advertised. I never lied. Not once.'},
+ {id:'luxury',gift:'Essential Luxury',kind:'Gag',
+  intro:'“Lot number three. A bag of pure sophistication. The description: <b>‘A premium product that handles life’s messiest situations.’</b> Introducing a gift that combines practicality, comfort and everyday luxury. This is not something you simply want. This is something you NEED. In an increasingly unpredictable world, there are certain essentials that we simply cannot live without. This gift ensures that you are always prepared for life’s unexpected situations. Soft, dependable, and ready to serve you when things get messy. Forget designer handbags and expensive watches. True luxury is having the right essentials at the right time. Opening bid, $45. Who wants a little luxury in their life?”',
+  hints:['This gift is best appreciated in private.','You’ll probably use it more often than your new phone.','It comes in layers.','When nature calls, this gift answers.'],
+  qa:[['Is it portable?','Absolutely. You can bring it wherever nature decides to call.'],['Is it a household essential?','I would argue that every household needs one.']],
+  room:'The most visited room in the house.',mislead:'Once you experience this level of luxury, you’ll never look back.',sold:'Going once... going twice... SOLD! A wise choice.',reveal:'When nature calls, you’ll be ready. You’re welcome.'},
+ {id:'spa',gift:'Spa Day',kind:'Genuine',
+  intro:'“Lot number four. Everybody take a deep breath. In... and out. The description: <b>‘A luxurious escape from the stress of everyday life.’</b> Let’s face it. Life is stressful. Work is stressful. Responsibilities are stressful. Even attending this auction is probably stressful because you’re worried about spending all your fake money. That’s why we’ve prepared something special for the person who deserves a little pampering. This package is your personal invitation to slow down, relax and forget about the outside world for a little while. Imagine a peaceful evening, some well-deserved me-time and the feeling of finally being able to say: ‘Today, I’m doing absolutely nothing.’ You work hard. You deserve this. And tonight, you have the opportunity to bid for your own little escape. Opening bid, $45. Who needs a break?”',
+  hints:['This gift is best enjoyed when nobody disturbs you.','You may look different after using it.','It’s designed to make you feel better about yourself.','You might want to schedule some alone time.'],
+  qa:[['Is it suitable for men?','Relaxation has no gender. Bid with confidence.'],['Can I use it at home?','Absolutely. You don’t even need to leave your house.']],
+  room:'Somewhere with a lock on the door.',mislead:'After tonight, you might be the most relaxed person in this room.',sold:'Going once... going twice... SOLD! Enjoy the peace and quiet.',reveal:'Most relaxed person in the room, as promised. Please schedule your alone time.'},
+ {id:'million',gift:'Millionaire Starter Pack: one dollar and some dubious financial advice',kind:'Gag',
+  intro:'“Lot number five. Ladies and gentlemen, this one could change your life. The description: <b>‘Everything you need to begin a whole new chapter.’</b> I’m not exaggerating when I say this gift is life-changing. After tonight, you might see the world differently. You might carry yourself differently. You might find yourself making friends in very different circles. Honestly, by tomorrow morning, you may not want to be friends with anyone in this room. Opening bid, $45. A small price for a brand new you.”',
+  hints:['Your net worth will increase immediately.','You might become rich, but don’t expect to become wealthy.','It includes some very valuable currency.','The bank might not recognise what’s inside.'],
+  qa:[['Does it contain money?','It includes some very valuable currency.'],['Is it real money?','Define real. Money is just a social construct.'],['Will I become rich?','Your net worth will certainly look impressive.']],
+  room:'The study. Or your wallet, if your wallet counts as a room.',mislead:'Financial freedom is just one gift away.',sold:'Going once... going twice... SOLD! Please remember me when you’re famous.',reveal:'Every millionaire’s journey begins with a single dollar. And here is yours! Along with some expert financial advice. Results not guaranteed.'},
+ {id:'snack',gift:'Snack Attack',kind:'Genuine',
+  intro:'“Our final lot, number six. Another treasure. The description: <b>‘For those who understand that happiness can’t always be measured in money.’</b> This is a bag of pure joy, carefully curated to suit every mood. Something for the sweet moments, something for the bold ones, and something for when you just need a little comfort. Perfect for movie nights, stressful workdays, long road trips, and those moments when nothing else will do. It is the ultimate crowd-pleaser, and one thing is certain: whoever wins this bag will not be sharing willingly. Opening bid, $45. Last chance to spend those Supra Dollars!”',
+  hints:['This gift is consumable. Very consumable.','You might want to hide it from your family.','There’s more than one flavour involved.','The contents may disappear faster than your money.'],
+  qa:[['Is it healthy?','Your happiness is my priority, not your calorie intake.'],['Can I share it?','Of course. Whether you choose to share it is another matter.']],
+  room:'The kitchen. Or under your bed, if you want to keep it safe.',mislead:'Whoever wins this bag will not be sharing willingly.',sold:'Going once... going twice... SOLD! No, you may not open it yet. And with that, the bidding is officially closed.',reveal:'A real treasure! Remember: whoever wins this bag will not be sharing willingly.'}
+];
+const BRIBES=[
+ {id:'vague',name:'Vague hint',cost:20,say:'<i>(Lean in, whisper.)</i> “I really shouldn’t be telling you this...” then one of the early hints.'},
+ {id:'yesno',name:'Yes/no question',cost:25,say:'“You may ask one question. Choose wisely. I will answer yes, no, or something that sounds like yes or no.”'},
+ {id:'elim',name:'Eliminate one possibility',cost:30,say:'“I can confirm with total confidence that this bag does NOT contain... a live animal.” (Something true but useless.)'},
+ {id:'reveal',name:'Revealing hint',cost:35,say:'“For $35, you get the good stuff. Brace yourself.” then one of the later hints.'},
+ {id:'room',name:'Room clue',cost:40,say:'“For $40, I’ll tell you where this gift lives. Listen carefully.” Then read that bag’s room clue.'},
+ {id:'special',name:'Special question',cost:50,say:'“Ask me anything. I may answer. I may also simply smile at you.” Refusing: “That’s a $50 question with a $100 answer. I’m afraid I must decline.”'}
+];
+const OPENING=[
+ ['dir','Lights down if possible. Stand behind the six mystery bags.'],
+ ['say','“Ladies and gentlemen, distinguished guests, and people who only came for the food. Welcome to the most exclusive event of the year: the Secret Santa Mystery Auction!”'],
+ ['say','“Tonight, six mysterious treasures go under the hammer. Each one hand-picked. Each one priceless. And each one could be yours.”'],
+ ['say','“All night you’ve been earning Supra Dollars, the world’s most stable currency. Backed by absolutely nothing. Now it’s time to spend them. Here’s how it works.”'],
+ ['say','“Rule one. Raise your hand and shout your bid. Bidding opens at $45 and goes up in $5 steps.”'],
+ ['say','“Rule two. You can only bid what you actually have. I have the books. I will check.”'],
+ ['say','“Rule three. Once I say ‘Sold!’, it’s yours. No refunds, no exchanges, no tears. Well, tears are allowed.”'],
+ ['say','“And rule four, the most important one. You won’t know what’s inside until all six bags are sold.”'],
+ ['dir','Pause for groans.'],
+ ['say','“But for those of you who like to know things... I am open to bribes. For the right price, I’ll share a hint, answer a question, or even tell you which room of the house it belongs in. Pool your money with friends if you have to. Bribes are non-refundable, and I accept them at any time during bidding.”'],
+ ['say','“Ladies and gentlemen, the information desk is now open!”'],
+ ['say','“Is everybody ready to spend some serious money?”'],
+ ['dir','Wait for cheer.'],
+ ['say','“Then let the auction begin!”'],
+ ['dir','Remember: one bluff allowed all night. Never say a gift is good or bad. Never hint that any bag is a gag.']
+];
+const EMERGENCY=[
+ ['Nobody bids','“Silence. Clearly you’re all saving yourselves for something special.” / “Fine, I’ll start it at $40. Just this once.”'],
+ ['Bidding war','“Oh, we have a rivalry! Somebody get these two a stage.” / “Is it about the gift now, or is it about winning?”'],
+ ['Bid above their balance','“Your ambition exceeds your bank account. I’ve checked the books.”'],
+ ['Guest is broke','“You may not have money, but you have friends. Allegedly.” (Nudge them to pool.)'],
+ ['“Is this actually worth buying?”','“That’s a decision you’ll have to live with. Or perhaps regret. I cannot say.”'],
+ ['“Is this one a joke gift?”','“Every gift tonight was chosen with great care.”'],
+ ['Someone gets too close to the bags','“Step away from the merchandise. Information is for sale, not for free.”'],
+ ['Very low winning bid','“What a steal! The rest of you will be kicking yourselves.”'],
+ ['Very high winning bid','“Ladies and gentlemen, a new record! Clearly someone knows quality when they see it.”'],
+ ['The bluff (once only)','Give one confidently misleading answer to a yes/no question. If challenged: “I said what I said.”']
+];
+const A=()=>{state.auction=state.auction||{};const a=state.auction;a.sales=a.sales||{};a.hints=a.hints||{};a.bribes=a.bribes||{};return a};
+function spent(g){const a=A();let s=0;for(const b of BAGS){const x=a.sales[b.id];if(x&&x.winner===g.id)s+=+x.price||0}for(const br of Object.values(a.bribes))s+=+((br.shares||{})[g.id]||0);return s}
+const nameOf=id=>(state.guests[id]||{}).name||'(removed)';
+let brSel=new Set(),openBags=new Set();
+function renderAuction(){
+ if(!state)return;const a=A(),gs=guestArr();
+ $('openScript').innerHTML=OPENING.map(([k,t])=>`<p class="${k}">${t}</p>`).join('');
+ $('emScript').innerHTML=EMERGENCY.map(([k,t])=>`<p class="qa"><b>${k}:</b> ${t}</p>`).join('');
+ $('revScript').innerHTML=`<p class="dir">Call all six winners to the front. Open the bags one at a time, in bag order. Wait for the reaction before each line.</p><p class="say">“The moment of truth. Six bags, six winners, and at least a few bad decisions. Bag 1, let’s see what you’ve got.”</p>`+
+  BAGS.map((b,i)=>`<p class="qa"><b>Bag ${i+1} · ${b.gift}</b>${a.sales[b.id]?` <span class="sold">(${esc(nameOf(a.sales[b.id].winner))})</span>`:''}<br>“${b.reveal}”</p>`).join('')+
+  `<p class="say">“Let’s hear it one more time for our winners, our losers, and everyone who paid good money for a hint. Thank you for spending your hard-earned Supra Dollars. Remember, all sales are final. Good night, and Merry Christmas!”</p>`;
+ $('brMenu').innerHTML=BRIBES.map(b=>`<tr><td>$${b.cost}</td><td><b>${b.name}</b><br>${b.say}</td></tr>`).join('');
+ const bagSel=$('brBag').value;$('brBag').innerHTML=BAGS.map((b,i)=>`<option value="${b.id}">Bag ${i+1}</option>`).join('');if(bagSel)$('brBag').value=bagSel;
+ const tSel=$('brType').value;$('brType').innerHTML=BRIBES.map(b=>`<option value="${b.id}">$${b.cost} · ${b.name}</option>`).join('');if(tSel)$('brType').value=tSel;
+ for(const id of [...brSel])if(!state.guests[id])brSel.delete(id);
+ $('brGuests').innerHTML=gs.map(g=>`<button type="button" class="chip ${brSel.has(g.id)?'on':''}" data-br="${g.id}">${esc(g.name)} · ${money(total(g))}</button>`).join('');
+ const list=Object.entries(a.bribes).sort((x,y)=>(y[1].at||0)-(x[1].at||0));
+ $('brList').innerHTML=list.map(([id,br])=>{const t=BRIBES.find(x=>x.id===br.type)||{name:br.type};const bi=BAGS.findIndex(x=>x.id===br.bag);
+  return `<div class="bribe"><div><b>Bag ${bi+1} · ${t.name}</b> ($${br.amount})<br><span class="note" style="margin:0">${Object.entries(br.shares||{}).map(([gid,v])=>esc(nameOf(gid))+' $'+v).join(', ')}</span></div><button class="danger small" data-brdel="${id}">Undo</button></div>`}).join('');
+ const keep={};document.querySelectorAll('#bagList [data-price],#bagList [data-win]').forEach(el=>{keep[(el.dataset.price?'p':'w')+(el.dataset.price||el.dataset.win)]=el.value});const foc=document.activeElement;const focKey=foc&&foc.closest&&foc.closest('#bagList')&&(foc.dataset.price?'p'+foc.dataset.price:foc.dataset.win?'w'+foc.dataset.win:'');
+ $('bagList').innerHTML=BAGS.map((b,i)=>{const s=a.sales[b.id];
+  return `<section class="panel script"><details data-bag="${b.id}" ${openBags.has(b.id)?'open':''}><summary class="guesthead" style="padding:0"><span class="guestname" style="font-size:16px">🎁 Bag ${i+1}<small>${s?'':'Not sold yet'}</small></span>${s?`<span class="sold">Sold to ${esc(nameOf(s.winner))} · $${s.price}</span>`:'<span class="open">OPEN</span>'}<span class="chev">⌄</span></summary>
+  <div style="margin-top:12px">
+   <h3>Introduce</h3><p class="say">${b.intro}</p>
+   <h3>Hints (vaguest first, tick when used)</h3>${b.hints.map((h,j)=>{const k=b.id+'_'+j;return `<label class="hint ${a.hints[k]?'used':''}"><input type="checkbox" data-hint="${k}" ${a.hints[k]?'checked':''}><span>“${h}”</span></label>`}).join('')}
+   <h3>If asked</h3>${b.qa.map(([q,r])=>`<p class="qa"><i>${q}</i><br>“${r}”</p>`).join('')}
+   <h3>Room clue ($40 bribe)</h3><p class="say">“${b.room}”</p>
+   <h3>When bidding slows</h3><p class="say">“${b.mislead}”</p>
+   <h3>Sold</h3><p class="say">“${b.sold}”</p>
+   <div class="salebox"><b style="font-size:13px">Record the sale</b>
+    <div class="row2"><select data-win="${b.id}"><option value="">Winner…</option>${gs.map(g=>`<option value="${g.id}" ${s&&s.winner===g.id?'selected':''}>${esc(g.name)} (${money(total(g)+(s&&s.winner===g.id?+s.price:0))})</option>`).join('')}</select><input type="number" inputmode="numeric" min="0" step="5" placeholder="Winning bid $" data-price="${b.id}" value="${s?s.price:''}"></div>
+    <div class="row2"><button class="primary" data-sell="${b.id}">${s?'Update sale':'Sold!'}</button>${s?`<button class="danger" data-unsell="${b.id}">Undo sale</button>`:''}</div>
+   </div>
+   <details class="secret"><summary>Hosts only: what's inside</summary><p class="qa" style="margin-top:6px"><b>${b.gift}</b> (${b.kind})</p></details>
+  </div></details></section>`}).join('');
+ document.querySelectorAll('#bagList [data-price],#bagList [data-win]').forEach(el=>{const k=(el.dataset.price?'p':'w')+(el.dataset.price||el.dataset.win);if(k in keep)el.value=keep[k];if(k===focKey)el.focus()});
+}
+$('tbM').onclick=()=>{$('tbM').classList.add('on');$('tbA').classList.remove('on');$('tabM').classList.remove('hidden');$('tabA').classList.add('hidden')};
+$('tbA').onclick=()=>{$('tbA').classList.add('on');$('tbM').classList.remove('on');$('tabA').classList.remove('hidden');$('tabM').classList.add('hidden')};
+$('bagList').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bag){d.open?openBags.add(d.dataset.bag):openBags.delete(d.dataset.bag)}},true);
+$('bagList').addEventListener('change',e=>{const k=e.target.dataset.hint;if(!k)return;const a=A();if(e.target.checked)a.hints[k]=true;else delete a.hints[k];upd({[`auction.hints.${k}`]:e.target.checked?true:FV.delete()});render()});
+$('bagList').addEventListener('click',e=>{const t=e.target,a=A();
+ if(t.dataset.sell){const id=t.dataset.sell;const w=document.querySelector(`[data-win="${id}"]`).value;const p=Math.round(+document.querySelector(`[data-price="${id}"]`).value);
+  if(!w){alert('Pick the winner first.');return}if(!(p>=0)||document.querySelector(`[data-price="${id}"]`).value===''){alert('Type the winning bid.');return}
+  const g=guestArr().find(x=>x.id===w);const prev=a.sales[id]&&a.sales[id].winner===w?+a.sales[id].price:0;const left=total(g)+prev;
+  if(p>left&&!confirm(`${g.name} only has ${money(left)}. Record $${p} anyway?`))return;
+  a.sales[id]={winner:w,price:p};upd({[`auction.sales.${id}`]:{winner:w,price:p}});render()}
+ if(t.dataset.unsell){const id=t.dataset.unsell;if(!confirm('Undo this sale and give the money back?'))return;delete a.sales[id];upd({[`auction.sales.${id}`]:FV.delete()});render()}});
+$('brGuests').addEventListener('click',e=>{const id=e.target.dataset.br;if(!id)return;brSel.has(id)?brSel.delete(id):brSel.add(id);renderAuction()});
+$('brAdd').addEventListener('click',()=>{const ids=[...brSel];if(!ids.length){alert('Tap the guest (or guests) paying first.');return}
+ const t=BRIBES.find(x=>x.id===$('brType').value);const n=ids.length;const base=Math.floor(t.cost/n);let rem=t.cost-base*n;const shares={};ids.forEach(id=>{shares[id]=base+(rem>0?1:0);rem--});
+ const short=ids.filter(id=>total(guestArr().find(g=>g.id===id))<shares[id]).map(nameOf);
+ if(short.length&&!confirm(`${short.join(', ')} can't cover their share. Record it anyway?`))return;
+ const id='b'+Date.now().toString(36);const br={bag:$('brBag').value,type:t.id,amount:t.cost,shares,at:Date.now()};A().bribes[id]=br;upd({[`auction.bribes.${id}`]:br});brSel.clear();render()});
+$('brList').addEventListener('click',e=>{const id=e.target.dataset.brdel;if(!id||!confirm('Undo this bribe and refund it?'))return;delete A().bribes[id];upd({[`auction.bribes.${id}`]:FV.delete()});render()});
 
 // Party code: from ?k= in the link, else remembered on this device, else ask.
 const CODE_KEY='partyTrackerCode';
