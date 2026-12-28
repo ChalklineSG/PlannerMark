@@ -51,6 +51,7 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-temp
 .lv{display:block;width:100%;text-align:left;border:0;border-radius:6px;background:#0d7680;color:#fff;font-weight:700;font-size:12px;padding:4px 7px;margin-bottom:4px;min-height:24px}
 .day .lv,#todayList .lv{font-size:15px;padding:9px 12px;border-radius:10px;margin-bottom:6px;min-height:40px}
 .ev{cursor:grab;touch-action:pan-y}.ev.drag{cursor:grabbing;box-shadow:0 8px 20px #0004;z-index:5;opacity:.92}
+.ev.sm{white-space:nowrap;text-overflow:ellipsis;padding-top:1px;padding-bottom:1px}.ev.sm b{display:inline}
 .ev .dt{display:block;font-weight:700;color:var(--acc);margin-top:2px}
 .pghost{position:absolute;left:3px;right:3px;border:2px dashed var(--acc);border-radius:6px;background:color-mix(in srgb,var(--acc) 10%,transparent);pointer-events:none;font-size:12px;padding:3px 6px;z-index:3}
 .pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:12px;font-size:14px}
@@ -71,6 +72,8 @@ body.pasting .col{cursor:copy}
 /* todo */
 .add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}
 .add2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:10px}
+textarea{font:inherit;font-size:16px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;font-size:16px;width:100%;resize:vertical}
+.cls .ins{display:block;margin-top:4px;font-size:14px;color:var(--ink);white-space:pre-wrap}
 input,select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;min-height:42px;font-size:16px;width:100%}
 .grp{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 2px;display:flex;justify-content:space-between;align-items:center}
 .grp.od{color:var(--acc)}
@@ -152,9 +155,10 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 
 <dialog id="clsDlg"><form method="dialog" id="clsForm">
  <h2 id="clsH">Add to timetable</h2>
- <label>Category<select id="cCat"><option>Class</option><option>Meeting</option><option>PD course</option><option>Event</option><option>Leave</option><option>Other</option></select></label>
+ <label>Category<select id="cCat"><option>Class</option><option>Meeting</option><option>PD course</option><option>Event</option><option>Stand-in</option><option>Leave</option><option>Other</option></select></label>
  <label>Name<input id="cName" placeholder="e.g. Sec 4 EL"></label>
- <label id="cRoomL">Room or place<input id="cRoom" placeholder="optional"></label>
+ <label id="cRoomL"><span id="cRoomT">Room or place</span><input id="cRoom" placeholder="optional"></label>
+ <div id="cStandR" hidden style="display:grid;gap:10px"><label>Headcount<input type="number" id="cHead" min="0" inputmode="numeric" placeholder="e.g. 24"></label><label>Instructions<textarea id="cInstr" rows="3" placeholder="e.g. Finish worksheet p.12 quietly. Collect phones at the door."></textarea></label></div>
  <div class="seg" id="cType"><button type="button" data-t="weekly" aria-pressed="true">Every week</button><button type="button" data-t="once" aria-pressed="false">One time only</button></div>
  <label id="cDayL">Day<select id="cDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
  <div class="row" id="cDatesR"><label id="cDateL" hidden><span id="cDateT">Date</span><input type="date" id="cDate"></label><label id="cDate2L" hidden>To<input type="date" id="cDate2"></label></div>
@@ -222,7 +226,7 @@ const colOf=c=>COLS.includes(c.color)?c.color:COLS[0];
 
 const catOf=c=>c.cat||'Class';
 const catB=c=>(catOf(c)==='Class'?'':` <span class="badge cat">${esc(catOf(c))}</span>`)+(c.movedFrom?` <span class="badge cat">Moved</span>`:'');
-function evLabel(o){return `<b>${esc(o.c.name)}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}</b>${fmtT(o.c.start)}–${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}`}
+function evLabel(o){if(mins(o.c.end)-mins(o.c.start)<40)return `<b>${esc(o.c.name)}</b> · ${fmtT(o.c.start)}${o.c.head!==undefined&&o.c.head!==''?' · '+esc(o.c.head)+' pax':''}`;return `<b>${esc(o.c.name)}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}</b>${fmtT(o.c.start)}–${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${o.c.head!==undefined&&o.c.head!==''?' · '+esc(o.c.head)+' pax':''}`}
 
 function renderWeek(){
   if(drag?.moved)return;
@@ -237,12 +241,12 @@ function renderWeek(){
   let lines='';for(let m=lo;m<=hi;m+=60)lines+=`<div class="hr" style="top:${(m-lo)*PX}px"></div>`;
   h+=`<div class="hl" style="height:${H}px">${[...Array((hi-lo)/60+1)].map((_,i)=>`<span style="top:${i*60*PX}px">${fmtT(String((lo/60)+i)+':00')}</span>`).join('')}</div>`;
   const now=new Date(),nm=now.getHours()*60+now.getMinutes();
-  h+=days.map(d=>{const ds=ymd(d);return `<div class="col${ds===today?' now':''}" data-ds="${ds}" style="height:${H}px">${lines}${ds===today&&nm>=lo&&nm<=hi?`<div class="nowline" style="top:${(nm-lo)*PX}px"></div>`:''}${occOn(ds).map(o=>`<button class="ev${o.skip?' skip':''}${o.leave?' onlv':''}" data-id="${esc(o.id)}" data-ds="${ds}" style="--c:${colOf(o.c)};top:${(mins(o.c.start)-lo)*PX}px;height:${Math.max(22,(mins(o.c.end)-mins(o.c.start))*PX-2)}px">${evLabel(o)}</button>`).join('')}</div>`}).join('');
+  h+=days.map(d=>{const ds=ymd(d);return `<div class="col${ds===today?' now':''}" data-ds="${ds}" style="height:${H}px">${lines}${ds===today&&nm>=lo&&nm<=hi?`<div class="nowline" style="top:${(nm-lo)*PX}px"></div>`:''}${occOn(ds).map(o=>`<button class="ev${o.skip?' skip':''}${o.leave?' onlv':''}${mins(o.c.end)-mins(o.c.start)<40?' sm':''}" data-id="${esc(o.id)}" data-ds="${ds}" style="--c:${colOf(o.c)};top:${(mins(o.c.start)-lo)*PX}px;height:${Math.max(22,(mins(o.c.end)-mins(o.c.start))*PX-2)}px">${evLabel(o)}</button>`).join('')}</div>`}).join('');
   $('grid').innerHTML=h;
   $('weekList').innerHTML=days.map(d=>{const ds=ymd(d),os=occOn(ds);return `<div class="day"><h3 class="${ds===today?'now':''}">${fmtD(ds)}${clip?`<button class="btn pastehere" data-paste="${ds}">Paste here</button>`:''}</h3>${leaveOn(ds).map(lvChip).join('')}${os.length?os.map(clsBtn).join(''):'<div class="empty">No classes</div>'}</div>`}).join('');
 }
 function clsBtn(o){const past=o.ds<ymd(new Date())||(o.ds===ymd(new Date())&&mins(o.c.end)<=new Date().getHours()*60+new Date().getMinutes());
-  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave?' onlv':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}</small></button>`}
+  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave?' onlv':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${o.c.head!==undefined&&o.c.head!==''?' · '+esc(o.c.head)+' students':''}</small>${o.c.instr?`<span class="ins">${esc(o.c.instr)}</span>`:''}</button>`}
 
 function renderToday(){
   const ds=ymd(new Date()),os=occOn(ds);
@@ -322,7 +326,7 @@ function openClass(id,ds){
   $('cStart').value=c.start||'17:00';$('cEnd').value=c.end||'19:00';
   $('cFrom').value=c.from||'';$('cUntil').value=c.until||'';$('cNoEnd').checked=!c.until;$('cUntilL').hidden=!c.until;
   cColor=c.color||COLS[Object.keys(classes).length%COLS.length];paintCol();
-  $('cCover').checked=!!c.cover;$('cMark').checked=c.mark!==false;catUI();
+  $('cCover').checked=!!c.cover;$('cMark').checked=c.mark!==false;$('cHead').value=c.head??'';$('cInstr').value=c.instr||'';catUI();
   $('cDel').hidden=!id;
   moveMode=false;$('cCopy').hidden=!id||c.cat==='Leave';
   const sk=id&&ds&&c.type!=='once';$('cSkip').hidden=!sk;$('cMove').hidden=!sk;
@@ -330,8 +334,10 @@ function openClass(id,ds){
   $('clsDlg').showModal();
 }
 function catUI(){const L=$('cCat').value==='Leave';if(L)setType('once');for(const i of['cType','cDayL','cRange','cTimes','cRoomL','cCol'])$(i).hidden=L||(i==='cDayL'&&cType!=='weekly')||(i==='cRange'&&cType!=='weekly');$('cDateL').hidden=!L&&cType!=='once';$('cDate2L').hidden=!L;$('cDateT').textContent=L?'From':'Date';if(L&&!$('cDate2').value)$('cDate2').value=$('cDate').value;
-  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave'})[$('cCat').value]||''}
-$('cCat').onchange=()=>{catUI();if(!editC){const m={Meeting:COLS[5],'PD course':COLS[4],Event:COLS[3],Leave:COLS[2]}[$('cCat').value];if(m){cColor=m;paintCol()}}};
+  const SI=$('cCat').value==='Stand-in';$('cStandR').hidden=!SI;$('cRoomT').textContent=SI?'Classroom':'Room or place';
+  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave','Stand-in':'e.g. Sec 2 stand-in'})[$('cCat').value]||''}
+$('cCat').onchange=()=>{if(!editC&&$('cCat').value==='Stand-in'){setType('once');$('cEnd').value=hm(mins($('cStart').value)+15)}catUI();if(!editC){const m={Meeting:COLS[5],'PD course':COLS[4],Event:COLS[3],Leave:COLS[2],'Stand-in':COLS[2]}[$('cCat').value];if(m){cColor=m;paintCol()}}};
+$('cStart').addEventListener('change',()=>{if($('cCat').value==='Stand-in')$('cEnd').value=hm(mins($('cStart').value)+15)});
 $('cNoEnd').onchange=()=>{$('cUntilL').hidden=$('cNoEnd').checked;if($('cNoEnd').checked)$('cUntil').value=''};
 $('cClose').onclick=()=>$('clsDlg').close();
 let moveMode=false;
@@ -348,6 +354,7 @@ $('clsForm').onsubmit=async e=>{
   const old=editC?classes[editC]:{};
   const c={cat:$('cCat').value,name:$('cName').value.trim(),room:$('cRoom').value.trim(),type:cType,start:$('cStart').value,end:$('cEnd').value,color:cColor,cover:$('cCat').value==='Class'&&$('cCover').checked,mark:$('cCat').value==='Class'&&$('cMark').checked,skips:old.skips||[],since:old.since||ymd(new Date())};
   if(cType==='weekly'){c.day=Number($('cDay').value);c.from=$('cFrom').value;c.until=$('cNoEnd').checked?'':$('cUntil').value}else c.date=$('cDate').value;
+  if(c.cat==='Stand-in'){c.head=$('cHead').value===''?'':Number($('cHead').value);c.instr=$('cInstr').value.trim();if(!c.name)c.name='Stand-in'}
   if(!c.name)return;
   $('clsDlg').close();
   try{await (editC?db.doc('classes/'+editC):db.collection('classes').doc()).set(c);toast('Class saved')}catch(err){toast('Could not save: '+(err.code||err))}
