@@ -135,11 +135,57 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 @media (min-width:980px){ nav button[data-v=todo]{display:none} }
 @media (max-width:700px){ .wk{display:none} }
 @media (min-width:701px){ #weekList{display:none} }
+/* feedback + reports */
+nav{overflow-x:auto;max-width:100%;scrollbar-width:none}
+nav button{white-space:nowrap}
+@media (max-width:700px){header nav{order:5;flex:1 1 100%;margin:0 -8px}nav button{padding:8px 7px;min-height:40px;font-size:15px}.sr span{flex-basis:112px;font-size:13px}.sd{width:36px}}
+body[data-v=feedback] main,body[data-v=reports] main{grid-template-columns:minmax(0,1fr)}
+body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
+.fw{max-width:760px}
+.fl{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 12px;margin-bottom:6px;font:inherit}
+.fl b{font-size:16px}.fl small{display:block;color:var(--mute);font-size:13px}
+.fl .pr{float:right;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--acc2)}
+.fl .pr.ok{background:color-mix(in srgb,#16a34a 22%,var(--panel))}
+.fh{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 0 6px}
+.fcs{display:flex;flex-wrap:wrap;gap:6px}
+.fc{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;padding:6px 12px;font:inherit;font-size:14px;min-height:36px}
+.fc[aria-pressed=true]{background:color-mix(in srgb,#2d5fa8 18%,var(--panel));border-color:#2d5fa8;font-weight:700}
+.fc.g[aria-pressed=true]{background:color-mix(in srgb,#16a34a 20%,var(--panel));border-color:#16a34a}
+.fc.a[aria-pressed=true]{background:color-mix(in srgb,#d97706 22%,var(--panel));border-color:#d97706}
+.fc.r[aria-pressed=true]{background:color-mix(in srgb,#dc2626 20%,var(--panel));border-color:#dc2626}
+.fc.add{border-style:dashed;color:var(--mute)}
+.fs{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel)}
+.fs.ab{opacity:.6;padding:8px 12px}
+.fs .nm{display:flex;align-items:center;gap:8px}.fs .nm b{flex:1;font-size:17px;text-align:left;background:none;border:0;padding:0;cursor:pointer}
+.fsv{font-size:12px;font-weight:700;color:#16a34a}.fsv.p{color:var(--mute)}
+.sr{display:flex;align-items:center;gap:6px;margin-top:6px}.sr span{flex:0 0 132px;font-size:14px}
+.sd{width:38px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;padding:0}
+.sd[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.sr i{font-style:normal;font-size:12px;color:var(--mute);margin-left:4px}
+.fs textarea{margin-top:2px;min-height:44px}
+.ftag{width:150px;min-height:36px;padding:4px 10px;border-radius:16px;font-size:14px}
+.sbar{display:flex;align-items:center;gap:8px;font-size:14px;padding:5px 0}.sbar span{flex:0 0 140px}.sbar .tr{flex:1;height:9px;background:var(--line);border-radius:5px;overflow:hidden}.sbar .tr i{display:block;height:100%;background:#2d5fa8}.sbar .tr i.lo{background:#d97706}.sbar b{flex:0 0 64px;text-align:right;font-size:13px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}.kv:first-of-type{border-top:0}
+.rt{width:100%;border-collapse:collapse;font-size:14px}.rt th{text-align:left;font-size:12px;color:var(--mute);font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line)}.rt td{padding:8px 4px;border-bottom:1px solid var(--line)}.rt tr[data-s]{cursor:pointer}.rt tr[data-s]:hover td{background:var(--hi)}
+.paper{background:#fff;color:#1a1a1a;border-radius:6px;padding:22px;border:1px solid var(--line);margin-top:12px;color-scheme:light}
+.paper h2{margin:0;font-size:20px;color:#1e3a5f}.paper .sub{color:#666;font-size:13px;margin-bottom:10px}
+.paper h3{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#666;margin:14px 0 6px}
+.paper ul{margin:0;padding-left:20px;font-size:14px;line-height:1.6}
+.paper textarea{background:#fffbeb;border:1px dashed #d97706;color:#1a1a1a;font-size:15px;line-height:1.55;min-height:340px}
+.paper .po{display:none;white-space:pre-wrap;font-size:14px;line-height:1.55}
+.wc{font-size:12px;color:#b45309;margin-top:4px}
+.printall{display:none}
+@media print{
+ header,nav,#todoCard,.noprint,#msg,dialog{display:none!important}
+ body{background:#fff}main{display:block;padding:0;max-width:none}#mainCard{border:0;padding:0;background:#fff}
+ .paper{border:0;padding:0;margin:0}.paper textarea{display:none}.paper .po{display:block}
+ body.pall #rpView>*:not(.printall){display:none!important}body.pall .printall{display:block}body.pall .printall .paper{break-after:page}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body data-v="today">
 <header><h1>My Planner</h1>
-<nav><button data-v="today" aria-current="true">Today</button><button data-v="week">Week</button><button data-v="todo">To-do</button><button data-v="lists">Class lists</button></nav>
+<nav><button data-v="today" aria-current="true">Today</button><button data-v="week">Week</button><button data-v="todo">To-do</button><button data-v="lists">Class lists</button><button data-v="feedback">Feedback</button><button data-v="reports">Reports</button></nav>
 <span id="sync">Connecting…</span><button class="btn hb" id="menuB" aria-label="Menu">Menu</button></header>
 <div id="signin" hidden><div class="card si"><h2>My Planner</h2><p>Sign in with your Google account to see your timetable and to-do list. Your data syncs across every device you sign in on.</p><button class="btn pri" id="gBtn">Sign in with Google</button><p class="meta" id="siErr"></p></div></div>
 <div id="setup" hidden><div class="card si"><h2>Almost ready</h2><p>This planner still needs its Firebase settings. Paste them into <code>config.js</code>.</p></div></div>
@@ -159,6 +205,16 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <label>Students, one per line (paste from Excel works)<textarea id="lsStu" rows="12"></textarea></label>
   <div class="acts"><button type="button" class="btn ghost l" id="lsDel">Delete list</button><button type="button" class="btn pri" id="lsSave">Save</button></div>
   <p class="meta" id="lsUsed"></p></div></div>
+ </div>
+ <div id="fbView" hidden class="fw"><div id="fbBody"></div></div>
+ <div id="rpView" hidden>
+  <div id="rpTop" class="noprint">
+   <div class="bar"><h2>Reports</h2><button class="btn" id="rpImp">Import mock scores</button><input type="file" id="rpFile" accept=".xlsx,.xls,.csv" hidden></div>
+   <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label>Class<select id="rpList"></select></label><label>Level<select id="rpLvl"><option value="">Auto</option><option value="Sec">Secondary</option><option value="Pri">Primary</option></select></label><label>From<input type="date" id="rpFrom"></label><label>To<input type="date" id="rpTo"></label></div>
+   <p class="meta" id="rpMk" style="margin:8px 0"></p>
+  </div>
+  <div id="rpBody"></div>
+  <div class="printall" id="rpAll"></div>
  </div>
  <div id="weekView" hidden>
   <div class="bar"><h2 id="weekTitle">Week</h2><button class="btn" id="prevW" aria-label="Previous week">‹</button><button class="btn" id="thisW">This week</button><button class="btn" id="nextW" aria-label="Next week">›</button><button class="btn pri" id="addClassW">+ Add</button></div>
@@ -334,8 +390,8 @@ async function autoMark(){
 
 // navigation
 function show(v){view=v;document.body.dataset.v=v;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.v===v);
-  $('todayView').hidden=v!=='today';$('weekView').hidden=v!=='week';$('listsView').hidden=v!=='lists';if(v!=='todo')$('mainCard').hidden=false;
-  try{localStorage.setItem('pl.view',v)}catch(e){}}
+  $('todayView').hidden=v!=='today';$('weekView').hidden=v!=='week';$('listsView').hidden=v!=='lists';$('fbView').hidden=v!=='feedback';$('rpView').hidden=v!=='reports';if(v!=='feedback'&&fbSel)fbFlush();if(v!=='todo')$('mainCard').hidden=false;
+  try{localStorage.setItem('pl.view',v)}catch(e){}renderFb(true);renderRp()}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 $('prevW').onclick=()=>{weekStart=addD(weekStart,-7);renderWeek()};
 $('nextW').onclick=()=>{weekStart=addD(weekStart,7);renderWeek()};
@@ -353,7 +409,7 @@ $('lsAdd').onclick=()=>{openList(null);$('lsName').focus()};
 $('lsSave').onclick=async()=>{if(!db)return;const name=$('lsName').value.trim();if(!name){toast('Give the class a name.');return}
   const students=[...new Set($('lsStu').value.split(/\r?\n|\t/).map(x=>x.trim()).filter(Boolean))];
   const ref=editL?db.doc('lists/'+editL):db.collection('lists').doc();const order=editL?lists[editL].order??0:Object.keys(lists).length;
-  try{await ref.set({name,students,order});editL=ref.id||editL;toast('Class list saved')}catch(err){toast('Could not save: '+(err.code||err))}};
+  try{await ref.set({...(editL&&lists[editL].level?{level:lists[editL].level}:{}),name,students,order});editL=ref.id||editL;toast('Class list saved')}catch(err){toast('Could not save: '+(err.code||err))}};
 $('lsDel').onclick=async()=>{if(!editL||!confirm('Delete this class list?'))return;await db.doc('lists/'+editL).delete();editL=null;$('lsEd').dataset.new='';renderLists()};
 // attendance for one lesson
 function attUI(){const k=$('cList').value,L=lists[k],on=L&&editC&&editDs&&['Class','Stand-in'].includes($('cCat').value);$('cAtt').hidden=!on;if(!on)return;
@@ -554,6 +610,205 @@ async function delTodo(id){const t=todos[id];
 $('tDel').onclick=()=>{$('tdDlg').close();delTodo(editT);toast('Task deleted')};
 async function clearDone(){for(const t of visTodos().filter(t=>t.done))await delTodo(t.id);toast('Cleared')}
 
+// ---- feedback + progress reports ----
+const COMPS={Sec:['Essay Writing','Situational Writing','Orals','Narrative Compre','Expository Compre','Summary'],Pri:['Compo Writing','Situational Writing','Orals','Comprehension','Grammar','Vocab','Cloze Passage']};
+const LVL=['','Emerging','Developing','Secure','Excelling'];
+const HW=[['done','Done','g'],['late','Late','a'],['inc','Incomplete','a'],['miss','Missing','r']];
+const DEF_TAGS=['Participates','Focused','Asks good questions','Distracted','Late'],NEG_TAGS=['Distracted','Late'];
+let fb={},mocks={},reps={},fset={tags:[]},fbSel=null,fbDraft=null,fbPend=new Set(),fbTimer=null,fbDate='',rpStu=null,loadedF=false;
+const fbId=(cid,ds)=>('f_'+cid+'_'+ds).replace(/[^A-Za-z0-9_\-]/g,'');
+const norm=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,' ');
+const lvlOf=lid=>{const L=lists[lid];if(!L)return'Sec';if(L.level)return L.level;return/^\s*(p|pri|primary)\s*\d/i.test(L.name)?'Pri':'Sec'};
+const allTags=()=>[...DEF_TAGS,...(fset.tags||[]).filter(t=>!DEF_TAGS.includes(t))];
+function rosterOf(c,ds){const L=lists[c.list];if(!L)return{inc:[],out:[]};const a=(c.att||{})[ds]||{},out=(a.out||[]).filter(x=>L.students.includes(x));
+  return{inc:[...L.students.filter(x=>!out.includes(x)),...(a.in||[]).filter(x=>!L.students.includes(x))],out}}
+const filled=e=>!!e&&(!!e.hw||Object.keys(e.sc||{}).length>0||(e.tags||[]).length>0||!!(e.note||'').trim());
+function lessonsOn(ds){return occOn(ds).filter(o=>!o.skip&&catOf(o.c)==='Class'&&o.c.list&&lists[o.c.list])}
+
+function renderFb(force){
+  if(view!=='feedback')return;
+  if(fbSel&&!force)return; // don't redraw an open lesson while typing
+  const el=$('fbBody');
+  if(!fbSel){
+    const now=new Date(),nm=now.getHours()*60+now.getMinutes(),today=ymd(now);let h='';
+    if(fbDate){const os=lessonsOn(fbDate);h+=`<div class="fh">${fmtD(fbDate)}</div>`+(os.length?os.map(lessonBtn).join(''):'<div class="empty">No classes with a class list on this day.</div>')}
+    else{let n=0;for(let i=0;i<21;i++){const ds=ymd(addD(now,-i));let os=lessonsOn(ds);if(i===0)os=os.filter(o=>mins(o.c.start)<=nm+60);if(!os.length)continue;n++;h+=`<div class="fh">${i===0?'Today':i===1?'Yesterday':fmtD(ds)}</div>`+os.map(lessonBtn).join('')}
+      if(!n)h+=`<div class="empty">No recent lessons yet. Lessons show up here once a class in your timetable has a class list tagged to it (open the class and pick its list).</div>`}
+    el.innerHTML=`<div class="bar"><h2>Feedback</h2></div><p class="meta" style="margin-top:-6px">Pick a lesson to give feedback for each student.</p>
+      <label style="max-width:260px;margin-bottom:8px">Show another date<input type="date" id="fbDate" value="${fbDate}"></label>${fbDate?'<button class="btn" data-fa="recent" style="margin-bottom:8px">Back to recent lessons</button>':''}${h}`;
+    return}
+  const c=classes[fbSel.cid];if(!c){fbSel=null;return renderFb(true)}
+  const d=fbDraft,lv=lvlOf(c.list),r=rosterOf(c,fbSel.ds),done=r.inc.filter(s=>filled(d.e[s])).length;
+  let h=`<div class="bar noprint"><button class="btn" data-fa="back">‹ Lessons</button><h2 style="margin-left:6px">${esc(c.name)} · ${fmtD(fbSel.ds)}</h2></div>
+   <p class="meta" style="margin-top:-6px">${fmtT(c.start)} · ${esc(lists[c.list].name)} · ${r.inc.length} students${r.out.length?' · '+r.out.length+' absent':''} · <span id="fbDone">${done}</span> done · ${lv==='Pri'?'Primary':'Secondary'} components</p>
+   <div class="fh">This lesson covered (tap one or more)</div><div class="fcs">${COMPS[lv].map(k=>`<button class="fc" data-fa="comp" data-v="${esc(k)}" aria-pressed="${d.comps.includes(k)}">${esc(k)}</button>`).join('')}</div>
+   <div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">`;
+  h+=r.inc.map(s=>`<div class="fs" data-s="${esc(s)}">${stuCard(s)}</div>`).join('');
+  h+=r.out.map(s=>`<div class="fs ab"><div class="nm"><b>${esc(s)}</b><span class="meta">absent</span></div></div>`).join('');
+  el.innerHTML=h;
+}
+function lessonBtn(o){const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds),n=d?r.inc.filter(s=>filled((d.e||{})[s])).length:0;
+  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span><b>${esc(o.c.name)}</b><small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small></button>`}
+function stuCard(s){const d=fbDraft,e=d.e[s]||{},sc=e.sc||{},tg=e.tags||[];
+  const tags=[...allTags(),...tg.filter(t=>!allTags().includes(t))];
+  return `<div class="nm"><b data-fa="stu" data-s="${esc(s)}">${esc(s)}</b><span class="fsv${fbPend.has(s)?' p':''}">${fbPend.has(s)?'saving…':filled(e)?'✓ saved':''}</span></div>
+   <div class="fh">Homework${d.hwTask?' · '+esc(d.hwTask):''}</div><div class="fcs">${HW.map(([k,l,cl])=>`<button class="fc ${cl}" data-fa="hw" data-s="${esc(s)}" data-v="${k}" aria-pressed="${e.hw===k}">${l}</button>`).join('')}</div>
+   ${d.comps.length?`<div class="fh">Progress this lesson (1 Emerging · 4 Excelling)</div>`+d.comps.map(k=>`<div class="sr"><span>${esc(k)}</span>${[1,2,3,4].map(v=>`<button class="sd" data-fa="sc" data-s="${esc(s)}" data-k="${esc(k)}" data-v="${v}" aria-pressed="${sc[k]===v}">${v}</button>`).join('')}<i>${sc[k]?LVL[sc[k]]:''}</i></div>`).join(''):'<div class="fh">Progress</div><div class="meta">Tap the components this lesson covered (above) to score them.</div>'}
+   <div class="fh">Disposition</div><div class="fcs">${tags.map(t=>`<button class="fc ${NEG_TAGS.includes(t)?'r':''}" data-fa="tag" data-s="${esc(s)}" data-v="${esc(t)}" aria-pressed="${tg.includes(t)}">${esc(t)}</button>`).join('')}<button class="fc add" data-fa="addtag" data-s="${esc(s)}">+ tag</button></div>
+   <div class="fh">Quick comment</div><textarea rows="2" data-note="${esc(s)}" placeholder="Type or dictate…">${esc(e.note||'')}</textarea>`}
+function redrawCard(s){const el=[...document.querySelectorAll('#fbBody .fs[data-s]')].find(x=>x.dataset.s===s);if(el){const ta=el.querySelector('textarea'),foc=document.activeElement===ta;el.innerHTML=stuCard(s);if(foc){const t=el.querySelector('textarea');t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
+  const c=classes[fbSel.cid];if(c&&$('fbDone'))$('fbDone').textContent=rosterOf(c,fbSel.ds).inc.filter(x=>filled(fbDraft.e[x])).length}
+function setSaved(on){for(const s of fbPend)if(on){const el=[...document.querySelectorAll('#fbBody .fs[data-s]')].find(x=>x.dataset.s===s);const v=el?.querySelector('.fsv');if(v){v.className='fsv';v.textContent=filled(fbDraft.e[s])?'✓ saved':''}}if(on)fbPend.clear()}
+function fbSave(s){if(s)fbPend.add(s);clearTimeout(fbTimer);fbTimer=setTimeout(fbFlush,600)}
+async function fbFlush(){clearTimeout(fbTimer);if(!fbSel||!fbDraft||!db)return;const sel=fbSel,d={...fbDraft,at:Date.now()};
+  try{await db.doc('feedback/'+fbId(sel.cid,sel.ds)).set(d);if(fbSel===sel)setSaved(true)}catch(err){toast('Could not save: '+(err.code||err))}}
+function openLesson(cid,ds){const c=classes[cid];if(!c)return;const old=fb[fbId(cid,ds)];
+  fbSel={cid,ds};fbDraft=old?{...old,comps:[...(old.comps||[])],e:JSON.parse(JSON.stringify(old.e||{}))}:{cid,ds,list:c.list,cname:c.name,comps:[],hwTask:'',e:{}};
+  fbDraft.list=c.list;fbDraft.cname=c.name;renderFb(true);scrollTo(0,0)}
+const ent=s=>(fbDraft.e[s]=fbDraft.e[s]||{});
+$('fbBody').addEventListener('click',e=>{const b=e.target.closest('[data-fa]');if(!b)return;const a=b.dataset.fa,s=b.dataset.s,v=b.dataset.v;
+  if(a==='open')return openLesson(b.dataset.id,b.dataset.ds);
+  if(a==='recent'){fbDate='';return renderFb(true)}
+  if(a==='back'){fbFlush();fbSel=null;fbDraft=null;return renderFb(true)}
+  if(a==='stu'){fbFlush();return openStudent(s,fbDraft.list)}
+  if(a==='comp'){const i=fbDraft.comps.indexOf(v);if(i>=0)fbDraft.comps.splice(i,1);else{fbDraft.comps.push(v);const L=COMPS[lvlOf(fbDraft.list)];fbDraft.comps.sort((x,y)=>L.indexOf(x)-L.indexOf(y))}
+    fbSave();const y=scrollY;renderFb(true);scrollTo(0,y);return}
+  if(a==='hw'){const x=ent(s);x.hw=x.hw===v?'':v}
+  if(a==='sc'){const x=ent(s);x.sc={...(x.sc||{})};if(x.sc[b.dataset.k]===Number(v))delete x.sc[b.dataset.k];else x.sc[b.dataset.k]=Number(v)}
+  if(a==='tag'){const x=ent(s);const t=x.tags||[];x.tags=t.includes(v)?t.filter(y=>y!==v):[...t,v]}
+  if(a==='addtag'){const i=document.createElement('input');i.className='ftag';i.placeholder='New tag';b.replaceWith(i);i.focus();
+    const done=async()=>{const t=i.value.trim().replace(/\s+/g,' ');i.onblur=null;if(t){const x=ent(s);if(!(x.tags||[]).includes(t))x.tags=[...(x.tags||[]),t];
+      if(!allTags().includes(t)){fset.tags=[...(fset.tags||[]),t];try{await db.doc('settings/feedback').set({tags:fset.tags},{merge:true})}catch(err){}}fbSave(s);for(const el of document.querySelectorAll('#fbBody .fs[data-s]'))redrawCard(el.dataset.s)}else redrawCard(s)};
+    i.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();done()}if(ev.key==='Escape'){i.onblur=null;redrawCard(s)}};i.onblur=done;return}
+  fbSave(s);redrawCard(s)});
+$('fbBody').addEventListener('input',e=>{if(e.target.dataset.note!==undefined){const s=e.target.dataset.note;ent(s).note=e.target.value;fbPend.add(s);const v=e.target.closest('.fs').querySelector('.fsv');if(v){v.className='fsv p';v.textContent='saving…'}fbSave(s)}
+  if(e.target.id==='fbHw'){fbDraft.hwTask=e.target.value;fbSave()}});
+$('fbBody').addEventListener('change',e=>{if(e.target.id==='fbDate'){fbDate=e.target.value;renderFb(true)}if(e.target.id==='fbHw')for(const el of document.querySelectorAll('#fbBody .fs[data-s]'))redrawCard(el.dataset.s)});
+addEventListener('pagehide',()=>fbFlush());
+
+// ---- reports ----
+function rpPeriod(){return{from:$('rpFrom').value||'2000-01-01',to:$('rpTo').value||'2999-12-31'}}
+function stats(s,from,to){const n=norm(s),L=[];
+  for(const d of Object.values(fb)){if(!d.ds||d.ds<from||d.ds>to)continue;const k=Object.keys(d.e||{}).find(x=>norm(x)===n);if(k&&filled(d.e[k]))L.push({ds:d.ds,cname:d.cname,comps:d.comps||[],hwTask:d.hwTask,e:d.e[k]})}
+  L.sort((a,b)=>b.ds.localeCompare(a.ds));
+  const hw={done:0,late:0,inc:0,miss:0},sc={},tags={},seq=[];
+  for(const l of[...L].reverse()){if(l.e.hw)hw[l.e.hw]++;const v=Object.values(l.e.sc||{});if(v.length)seq.push(v.reduce((a,b)=>a+b,0)/v.length);
+    for(const[k,x]of Object.entries(l.e.sc||{}))(sc[k]=sc[k]||[]).push(x);for(const t of l.e.tags||[])tags[t]=(tags[t]||0)+1}
+  const hwN=hw.done+hw.late+hw.inc+hw.miss,comp=Object.entries(sc).map(([k,v])=>({k,avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length,last:v[v.length-1]}));
+  let trend=0;if(seq.length>=4){const h=Math.floor(seq.length/2),a=seq.slice(0,h),b=seq.slice(-h),m=x=>x.reduce((p,q)=>p+q,0)/x.length;trend=m(b)-m(a)}
+  const ms=Object.values(mocks).filter(m=>norm(m.student)===n).sort((a,b)=>(a.year-b.year)||(a.order-b.order)||String(a.date).localeCompare(String(b.date)));
+  return{L,hw,hwN,hwRate:hwN?hw.done/hwN:null,comp,tags:Object.entries(tags).sort((a,b)=>b[1]-a[1]),trend,mocks:ms}}
+function pick(st){const c=[...st.comp].sort((a,b)=>b.avg-a.avg||b.n-a.n);const good=c.slice(0,2),bad=c.slice(2).sort((a,b)=>a.avg-b.avg||b.n-a.n).slice(0,2);
+  if(c.length<4){/* not enough components: split what there is */const half=Math.ceil(c.length/2);return{good:c.slice(0,Math.min(2,half)),bad:c.slice(Math.min(2,half)).reverse().slice(0,2)}}return{good,bad}}
+const STR={'Essay Writing':'In Essay Writing, {N} has begun to plan ideas more clearly and develop them with relevant examples.','Situational Writing':'In Situational Writing, {N} has shown a good sense of purpose and audience, using a suitable tone and format.','Orals':'In Orals, {N} has grown in confidence, giving clearer and more engaging personal responses.','Narrative Compre':'In Narrative Comprehension, {N} now draws thoughtful inferences that are well supported by the text.','Expository Compre':'In Expository Comprehension, {N} has become more accurate in identifying the writer\'s key ideas and purpose.','Summary':'In Summary writing, {N} has become better at picking out the relevant points and expressing them concisely.','Compo Writing':'In Composition, {N} has written more engaging stories with clearer plots and livelier descriptions.','Comprehension':'In Comprehension, {N} has become more careful in finding evidence from the passage to support answers.','Grammar':'In Grammar, {N} has become more accurate, especially with tenses and subject-verb agreement.','Vocab':'In Vocabulary, {N} has shown a growing range of words, used with increasing accuracy.','Cloze Passage':'In Cloze Passage, {N} has become better at using context clues to choose suitable words.'};
+const WK={'Essay Writing':'Essay Writing, where {N} can develop each point more fully with specific examples','Situational Writing':'Situational Writing, where {N} can address the task\'s purpose, audience and context more closely','Orals':'Orals, where {N} can elaborate on responses with more detail and personal reflection','Narrative Compre':'Narrative Comprehension, where {N} can explain inferences more precisely using evidence from the text','Expository Compre':'Expository Comprehension, where {N} can read questions more carefully and answer more precisely','Summary':'Summary, where {N} sometimes lifts phrases from the passage instead of paraphrasing','Compo Writing':'Composition, where {N} can plan stories more carefully so the plot builds to a clear climax','Comprehension':'Comprehension, where {N} can read questions more carefully and support answers with evidence','Grammar':'Grammar, where {N} can check work more carefully for errors in tenses and agreement','Vocab':'Vocabulary, where {N} can build a wider range of words and use them accurately','Cloze Passage':'Cloze Passage, where {N} can read the whole passage first and use context clues more consistently'};
+const ACT={'Essay Writing':'plan each essay with a quick outline and add one specific example to every point','Situational Writing':'underline the purpose, audience and context of every task before writing','Orals':'practise speaking about a picture or topic for one minute a few times a week','Narrative Compre':'practise backing up each answer with a short quotation from the text','Expository Compre':'highlight the key words in each question before answering','Summary':'practise rewriting key points from short articles in original words each week','Compo Writing':'plan each story with a beginning, problem, climax and ending before writing','Comprehension':'underline the evidence in the passage for every answer','Grammar':'keep a short list of common mistakes and check every piece of work against it','Vocab':'keep a vocabulary notebook and use three new words in writing each week','Cloze Passage':'read the full passage once before filling in any blanks'};
+const TAGS_S={'Participates':'{N} participates actively in class discussions.','Focused':'{N} is focused and attentive during lessons.','Asks good questions':'{N} asks thoughtful questions that help the whole class learn.'};
+const OPEN=[['{N} has had a positive term in English, and it has been a joy to see {N}\'s confidence grow.','{N} has made encouraging progress in English this term, and it has been lovely to watch {N} grow as a learner.'],['{N} has worked steadily in English this term, and the effort put into each lesson is clear to see.','{N} has had a productive term in English, showing a willing attitude in lessons.']];
+const CLOSE=['With steady effort, I am confident {N} will continue to shine next term!','Keep up the good work, {N}. I look forward to seeing even more progress next term!','I am proud of the progress so far and confident {N} will keep growing!'];
+function draft(s,st,seed=0){const N=s.trim(),f=t=>t.replace(/\{N\}/g,N),{good,bad}=pick(st);
+  const op=OPEN[st.trend>=0.25?0:1][seed%2];let p1=f(op);
+  const pt=st.tags.find(([t])=>TAGS_S[t]);if(pt&&good.length<2)p1+=' '+f(TAGS_S[pt[0]]);
+  for(const g of good)p1+=' '+f(STR[g.k]||('In '+g.k+', {N} has shown clear progress.'));
+  if(pt&&good.length>=2&&seed%2)p1+=' '+f(TAGS_S[pt[0]]);
+  let p2='';if(bad.length===2)p2=f('The two areas to focus on next are '+WK[bad[0].k]+', and '+WK[bad[1].k]+'.');else if(bad.length===1)p2=f('The main area to focus on next is '+WK[bad[0].k]+'.');
+  let acts=bad.map(b=>ACT[b.k]).filter(Boolean);if(st.hwRate!==null&&st.hwRate<0.7)acts.push('hand in homework on time so that it can receive regular feedback');
+  let p3=acts.length?f('To keep improving, {N} can '+(acts.length>1?acts.slice(0,-1).join(', ')+(acts.length>2?',':'')+' and '+acts[acts.length-1]:acts[0])+'. '):'';
+  p3+=f(CLOSE[seed%CLOSE.length]);
+  if(!st.comp.length)return f('{N} has worked hard in English this term. ')+'[Add a few lesson scores in the Feedback tab and this draft will fill in strengths and next steps.] '+f(CLOSE[0]);
+  return [p1,p2,p3].filter(Boolean).join('\n\n')}
+const wc=t=>(t.trim().match(/\S+/g)||[]).length;
+const repId=(s,p)=>('r_'+encodeURIComponent(norm(s)+'_'+p.from+'_'+p.to)).replace(/[^A-Za-z0-9_\-]/g,'_').slice(0,300);
+function renderRp(){if(view!=='reports')return;
+  const ls=Object.entries(lists).sort((a,b)=>(a[1].order??0)-(b[1].order??0));
+  const cur=$('rpList').value||localStorage.getItem('rp.list')||ls[0]?.[0]||'';
+  $('rpList').innerHTML=ls.length?ls.map(([k,l])=>`<option value="${esc(k)}">${esc(l.name)}</option>`).join(''):'<option value="">No class lists yet</option>';
+  if(lists[cur])$('rpList').value=cur;
+  const lid=$('rpList').value;$('rpLvl').value=lists[lid]?.level||'';
+  const nm=Object.keys(mocks).length;$('rpMk').textContent=nm?`${nm} mock scores loaded (from ${esc(fset.mockFile||'your tracker')}). Import again any time to refresh them.`:'No mock scores yet. Tap “Import mock scores” and pick Mocks Tracker 2026.xlsx to add them to reports.';
+  if(rpStu){if(document.activeElement?.id==='rpText')return;return renderStu()}
+  const L=lists[lid];if(!L){$('rpBody').innerHTML='<div class="empty">Add a class list first (Class lists tab).</div>';return}
+  const p=rpPeriod();
+  const rows=L.students.map(s=>{const st=stats(s,p.from,p.to);const all=st.comp.flatMap(c=>Array(c.n).fill(c.avg));const av=all.length?all.reduce((a,b)=>a+b,0)/all.length:null;
+    return `<tr data-s="${esc(s)}"><td><b>${esc(s)}</b></td><td>${st.L.length}</td><td>${st.hwRate===null?'–':Math.round(st.hwRate*100)+'%'}</td><td>${av===null?'–':av.toFixed(1)}</td><td>${reps[repId(s,p)]?'✎ edited':''}</td></tr>`}).join('');
+  $('rpBody').innerHTML=`<table class="rt"><thead><tr><th>Student</th><th>Lessons</th><th>Homework on time</th><th>Avg score</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+   <div class="acts noprint"><button class="btn" id="rpPrintAll">Print all reports for this class</button></div>`}
+function bars(st,lv){const ks=[...COMPS[lv],...st.comp.map(c=>c.k).filter(k=>!COMPS[lv].includes(k))],{good,bad}=pick(st),lo=new Set(bad.map(b=>b.k));
+  return ks.map(k=>{const c=st.comp.find(x=>x.k===k);return `<div class="sbar"><span>${esc(k)}</span><div class="tr"><i class="${lo.has(k)?'lo':''}" style="width:${c?c.avg/4*100:0}%"></i></div><b>${c?c.avg.toFixed(1)+' · '+c.n:'–'}</b></div>`}).join('')}
+const pct=m=>Math.round(m.pct)+'%';
+function paperHTML(s,st,lid,p,text){const{good,bad}=pick(st),L=lists[lid];
+  const mk=st.mocks.length?st.mocks.map(m=>`${esc(m.test)}: ${pct(m)}`).join(' → '):'';
+  return `<div class="paper"><h2>English Progress Report</h2><div class="sub">${esc(s)} · ${esc(L?L.name:'')} · ${fmtLong(p.from)} to ${fmtLong(p.to)}</div>
+   <h3>At a glance</h3><ul>${good.length?`<li><b>Did well:</b> ${esc(good.map(g=>g.k).join(', '))}</li>`:''}${bad.length?`<li><b>Focus next:</b> ${esc(bad.map(g=>g.k).join(', '))}</li>`:''}
+   ${st.hwRate!==null?`<li>Homework on time: ${st.hw.done} of ${st.hwN} (${Math.round(st.hwRate*100)}%)</li>`:''}${mk?`<li>Mock scores: ${mk}</li>`:''}</ul>
+   <h3>Teacher's comment</h3><div class="po">${esc(text)}</div>`}
+function fmtLong(ds){if(!ds||ds<'1900'||ds>'2900')return'';const d=parse(ds);return d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+' '+d.getFullYear()}
+let rpSeed=0;
+function renderStu(){const s=rpStu.s,lid=rpStu.lid,lv=lvlOf(lid),p=rpPeriod(),st=stats(s,p.from,p.to),id=repId(s,p),saved=reps[id];
+  const text=saved?saved.text:draft(s,st,rpSeed);
+  const tg=st.tags.length?st.tags.map(([t,n])=>`${esc(t)} ×${n}`).join(', '):'–';
+  let h=`<div class="noprint"><div class="bar"><button class="btn" data-ra="back">‹ Class</button><h2 style="margin-left:6px">${esc(s)}</h2></div>
+   <div class="card" style="margin-bottom:10px"><div class="fh" style="margin-top:0">Components (average score · lessons)</div>${bars(st,lv)}<p class="meta" style="margin:4px 0 0">Blue = scored, amber = the two that need most work</p></div>
+   <div class="card" style="margin-bottom:10px"><div class="fh" style="margin-top:0">Homework and habits</div>
+    <div class="kv"><span>Homework on time</span><b>${st.hwN?`${st.hw.done} / ${st.hwN} (${Math.round(st.hwRate*100)}%)`:'–'}</b></div>
+    <div class="kv"><span>Late · incomplete · missing</span><b>${st.hw.late} · ${st.hw.inc} · ${st.hw.miss}</b></div>
+    <div class="kv"><span>Tags</span><b style="text-align:right">${tg}</b></div></div>
+   <div class="card" style="margin-bottom:10px"><div class="fh" style="margin-top:0">Mock scores</div>${st.mocks.length?st.mocks.map(m=>`<div class="kv"><span>${esc(m.test)}${m.cond?' ('+esc(m.cond.toLowerCase())+')':''}${m.cls?' · '+esc(m.cls):''}</span><b>${pct(m)}</b></div>`).join(''):'<div class="meta">None found for this name. Import your mocks tracker at the top of this tab.</div>'}</div>
+   <div class="fh">Lesson log (${st.L.length})</div>${st.L.map(l=>`<div class="fs"><div class="nm"><b style="cursor:default">${fmtD(l.ds)}</b><span class="meta">${esc(l.cname||'')}</span></div>
+     <div class="meta">${l.e.hw?'Homework: '+HW.find(x=>x[0]===l.e.hw)[1]+' · ':''}${Object.entries(l.e.sc||{}).map(([k,v])=>esc(k)+' '+v).join(' · ')}${(l.e.tags||[]).length?' · '+esc(l.e.tags.join(', ')):''}</div>${l.e.note?`<div style="margin-top:4px">${esc(l.e.note)}</div>`:''}</div>`).join('')||'<div class="empty">No feedback in this period yet.</div>'}
+   <div class="fh" style="margin-top:18px">Progress report</div></div>`;
+  h+=paperHTML(s,st,lid,p,text).replace('<div class="po">',`<textarea id="rpText" rows="10">${esc(text)}</textarea><div class="wc noprint" id="rpWc">${wc(text)} words · ${saved?'your edited version (saved)':'draft from your lesson notes, edit freely'}</div><div class="po">`)+'</div>';
+  h+=`<div class="acts noprint" style="justify-content:stretch"><button class="btn" data-ra="redraft">↻ Redraft</button><button class="btn" data-ra="claude">Copy for Claude</button><button class="btn pri" data-ra="print">Print / save as PDF</button></div>`;
+  $('rpBody').innerHTML=h}
+function claudePrompt(s,st,lid,p){const L=lists[lid],{good,bad}=pick(st);
+  let t=`Write a warm, encouraging progress report comment of about 130 words for ${s} (${L?L.name:''} English, ${lvlOf(lid)==='Pri'?'primary':'secondary'} level), covering ${fmtLong(p.from)} to ${fmtLong(p.to)}. Mention 2 things the student did well, the 2 most pressing things to improve on, and end with how the student can take action to improve. Use only the notes below.\n\n`;
+  t+=`Component scores (1 Emerging to 4 Excelling, average over lessons): ${st.comp.map(c=>c.k+' '+c.avg.toFixed(1)+' ('+c.n+')').join('; ')||'none'}\nStrongest: ${good.map(g=>g.k).join(', ')||'-'}. Weakest: ${bad.map(g=>g.k).join(', ')||'-'}.\n`;
+  t+=`Homework: ${st.hw.done} on time, ${st.hw.late} late, ${st.hw.inc} incomplete, ${st.hw.miss} missing.\nDisposition tags: ${st.tags.map(([a,n])=>a+' x'+n).join(', ')||'none'}\n`;
+  if(st.mocks.length)t+=`Mock scores: ${st.mocks.map(m=>m.test+(m.cond?' ('+m.cond+')':'')+' '+pct(m)).join('; ')}\n`;
+  t+=`\nLesson notes:\n`+[...st.L].reverse().map(l=>`- ${l.ds}${Object.keys(l.e.sc||{}).length?' ['+Object.entries(l.e.sc).map(([k,v])=>k+' '+v).join(', ')+']':''}: ${l.e.note||'(no comment)'}`).join('\n');return t}
+$('rpBody').addEventListener('click',async e=>{const tr=e.target.closest('tr[data-s]');if(tr)return openStudent(tr.dataset.s,$('rpList').value);
+  if(e.target.id==='rpPrintAll')return printAll();
+  const b=e.target.closest('[data-ra]');if(!b)return;const a=b.dataset.ra;
+  if(a==='back'){rpStu=null;return renderRp()}
+  const p=rpPeriod(),st=stats(rpStu.s,p.from,p.to),id=repId(rpStu.s,p);
+  if(a==='redraft'){if(reps[id]&&!confirm('Replace your edited comment with a fresh draft?'))return;rpSeed++;if(reps[id]){delete reps[id];try{await db.doc('reports/'+id).delete()}catch(err){}}return renderStu()}
+  if(a==='claude'){const t=claudePrompt(rpStu.s,st,rpStu.lid,p);try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into a chat with Claude.')}catch(err){const ta=$('rpText');ta.value=t;ta.select();toast('Copy failed, so the prompt is in the box: copy it from there.')}return}
+  if(a==='print'){document.body.classList.remove('pall');print()}});
+let rpT=null;
+$('rpBody').addEventListener('input',e=>{if(e.target.id!=='rpText')return;const t=e.target.value,p=rpPeriod(),id=repId(rpStu.s,p);$('rpWc').textContent=wc(t)+' words · saving…';e.target.parentNode.querySelector('.po').textContent=t;
+  clearTimeout(rpT);rpT=setTimeout(async()=>{reps[id]={text:t,student:rpStu.s,from:p.from,to:p.to,at:Date.now()};try{await db.doc('reports/'+id).set(reps[id]);if($('rpWc'))$('rpWc').textContent=wc(t)+' words · your edited version (saved)'}catch(err){toast('Could not save: '+(err.code||err))}},700)});
+function openStudent(s,lid){rpStu={s,lid};rpSeed=0;if(lid&&lists[lid])$('rpList').value=lid;show('reports');renderRp();scrollTo(0,0)}
+function printAll(){const lid=$('rpList').value,L=lists[lid],p=rpPeriod();if(!L)return;
+  $('rpAll').innerHTML=L.students.map(s=>{const st=stats(s,p.from,p.to),r=reps[repId(s,p)];return paperHTML(s,st,lid,p,r?r.text:draft(s,st,0))+'</div>'}).join('');
+  document.body.classList.add('pall');print();setTimeout(()=>document.body.classList.remove('pall'),500)}
+for(const id of['rpFrom','rpTo'])$(id).addEventListener('change',()=>{try{localStorage.setItem('rp.period',JSON.stringify(rpPeriod()))}catch(e){}renderRp()});
+$('rpList').onchange=()=>{rpStu=null;try{localStorage.setItem('rp.list',$('rpList').value)}catch(e){}renderRp()};
+$('rpLvl').onchange=async()=>{const lid=$('rpList').value;if(!lists[lid]||!db)return;const v=$('rpLvl').value;lists[lid].level=v;
+  try{await db.doc('lists/'+lid).set({level:v},{merge:true});toast(v?'Set to '+(v==='Pri'?'Primary':'Secondary'):'Level set from the class name')}catch(err){toast('Could not save')}renderRp()};
+(()=>{let p=null;try{p=JSON.parse(localStorage.getItem('rp.period'))}catch(e){}const y=new Date().getFullYear();$('rpFrom').value=p?.from&&p.from>'2000'?p.from:y+'-01-01';$('rpTo').value=p?.to&&p.to<'2900'?p.to:y+'-12-31'})();
+// mock scores import (reads the Scores + Paper formats sheets of the mocks tracker)
+$('rpImp').onclick=()=>{if(!db){toast('Sign in first');return}$('rpFile').click()};
+function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/xlsx.mini.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
+const SECS=['COE','VTC','Compre Cloze','Grammar Cloze','Grammar MCQ','Vocab MCQ','S&T','Editing'];
+$('rpFile').onchange=async()=>{const f=$('rpFile').files[0];$('rpFile').value='';if(!f)return;
+  try{toast('Reading '+f.name+'…');await loadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{cellDates:false});
+    const sh=n=>{const k=wb.SheetNames.find(x=>x.trim().toLowerCase()===n.toLowerCase());return k?XLSX.utils.sheet_to_json(wb.Sheets[k],{defval:''}):null};
+    const sc=sh('Scores')||sh(wb.SheetNames[0]),pf=sh('Paper formats')||[];if(!sc)throw new Error('no Scores sheet');
+    const fmt={};for(const r of pf){const t=String(r.Test||'').trim();if(t)fmt[t]={order:Number(r.Order)||0,cond:String(r.Conditions||'').trim(),max:Object.fromEntries(SECS.map(k=>[k,Number(r[k])||0]))}}
+    const num=v=>v===''||v===null||v===undefined||isNaN(Number(v))?null:Number(v);const out=[];
+    for(const r of sc){const st=String(r.Student||'').trim(),t=String(r.Test||'').trim();if(!st||!t)continue;const F=fmt[t];let p=null;
+      if(F){let got=0,mx=0;for(const k of SECS){const v=num(r[k]);if(v!==null&&F.max[k]){got+=v;mx+=F.max[k]}}if(mx)p=100*got/mx}
+      if(p===null){const v=num(r['%']);if(v!==null)p=v<=1?v*100:v;else{const tt=num(r.Total),o=num(r['Out of']);if(tt!==null&&o)p=100*tt/o}}
+      if(p===null)continue;let d=r.Date;if(typeof d==='number'){const x=XLSX.SSF.parse_date_code(d);d=x?`${x.y}-${String(x.m).padStart(2,'0')}-${String(x.d).padStart(2,'0')}`:''}
+      out.push({student:st,cls:String(r.Class||'').trim(),test:t,year:Number(r.Year)||0,term:String(r.Term||''),date:String(d||''),order:F?F.order:0,cond:F?F.cond:'',pct:Math.round(p*10)/10})}
+    if(!out.length){toast('No scores found in that file.');return}
+    for(const id of Object.keys(mocks))await db.doc('mocks/'+id).delete();
+    let i=0;for(const m of out)await db.doc('mocks/m'+String(i++).padStart(4,'0')).set(m);
+    await db.doc('settings/feedback').set({mockFile:f.name,mockAt:Date.now()},{merge:true});
+    const known=new Set(Object.values(lists).flatMap(l=>l.students.map(norm))),hit=new Set(out.map(m=>norm(m.student)).filter(n=>known.has(n)));
+    toast(`Imported ${out.length} scores for ${new Set(out.map(m=>norm(m.student))).size} students (${hit.size} match your class lists).`)}
+  catch(err){console.warn(err);toast('Could not read that file: '+(err.message||err))}};
+
 try{const v=localStorage.getItem('pl.view');if(v)show(v)}catch(e){}
 render();
 setInterval(()=>{render();autoMark()},60000);
@@ -568,9 +823,13 @@ function startSync(fs,uid){
   const done=()=>{if(firm.c&&firm.t){clearTimeout(timer);setSync('Saved · synced')}};
   const opts={includeMetadataChanges:true};
   unsub.push(db.collection('classes').onSnapshot(opts,s=>{classes={};for(const d of s.docs)classes[d.id]=d.data();loadedC=true;if(!s.metadata.fromCache)firm.c=true;
-    if(s.metadata.hasPendingWrites)setSync('Saving…');else done();renderToday();renderWeek();if(firm.c&&firm.t)autoMark()},
+    if(s.metadata.hasPendingWrites)setSync('Saving…');else done();renderToday();renderWeek();renderFb();if(firm.c&&firm.t)autoMark()},
     e=>{clearTimeout(timer);setSync('Not syncing: '+e.code)}));
-  unsub.push(db.collection('lists').onSnapshot(opts,s=>{lists={};for(const d of s.docs){const v=d.data();lists[d.id]={...v,students:v.students||[]}}renderLists();renderToday();renderWeek()},()=>{}));
+  unsub.push(db.collection('lists').onSnapshot(opts,s=>{lists={};for(const d of s.docs){const v=d.data();lists[d.id]={...v,students:v.students||[]}}renderLists();renderToday();renderWeek();renderFb();renderRp()},()=>{}));
+  unsub.push(db.collection('feedback').onSnapshot(s=>{fb={};for(const d of s.docs)fb[d.id]=d.data();loadedF=true;renderFb();renderRp()},()=>{}));
+  unsub.push(db.collection('mocks').onSnapshot(s=>{mocks={};for(const d of s.docs)mocks[d.id]=d.data();renderRp()},()=>{}));
+  unsub.push(db.collection('reports').onSnapshot(s=>{reps={};for(const d of s.docs)reps[d.id]=d.data();renderRp()},()=>{}));
+  unsub.push(db.doc('settings/feedback').onSnapshot(d=>{fset={tags:[],...(d.data()||{})};if(fbSel)for(const el of document.querySelectorAll('#fbBody .fs[data-s]'))redrawCard(el.dataset.s);renderRp()},()=>{}));
   unsub.push(db.collection('todos').onSnapshot(opts,s=>{todos={};for(const d of s.docs)todos[d.id]=d.data();loadedT=true;if(!s.metadata.fromCache)firm.t=true;
     if(s.metadata.hasPendingWrites)setSync('Saving…');else done();renderTodos();renderToday();if(firm.c&&firm.t)autoMark()},
     e=>{clearTimeout(timer);setSync('Not syncing: '+e.code)}));
@@ -588,7 +847,7 @@ let unsub=[],auth=null;
       if(/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code||''))auth.signInWithRedirect(prov);
       else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')$('siErr').textContent='Sign-in failed: '+(e.message||e.code)}};
   auth.onAuthStateChanged(u=>{
-    for(const f of unsub)f();unsub=[];classes={};todos={};loadedC=loadedT=false;db=null;
+    for(const f of unsub)f();unsub=[];classes={};todos={};fb={};mocks={};reps={};fset={tags:[]};fbSel=null;fbDraft=null;rpStu=null;loadedC=loadedT=false;db=null;
     if(!u){$('signin').hidden=false;setSync('Signed out');render();return}
     $('signin').hidden=true;$('who').textContent='Signed in as '+(u.email||u.displayName||'you');
     startSync(fs,u.uid);render();
@@ -596,12 +855,12 @@ let unsub=[],auth=null;
 })();
 $('menuB').onclick=()=>$('menuDlg').showModal();
 $('outB').onclick=async()=>{$('menuDlg').close();if(auth)await auth.signOut()};
-$('expB').onclick=()=>{const data={classes,todos,lists,exported:new Date().toISOString()};
+$('expB').onclick=()=>{const data={classes,todos,lists,feedback:fb,mocks,reports:reps,exported:new Date().toISOString()};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='planner-backup-'+ymd(new Date())+'.json';document.body.append(a);a.click();a.remove()};
 $('impB').onclick=async()=>{if(!db){toast('Sign in first');return}
   let d;try{d=JSON.parse($('impT').value)}catch(e){toast('That text is not a valid backup.');return}
   let n=0;const ok=/^[A-Za-z0-9_\-.~:@+]{1,200}$/;
-  try{for(const k of['classes','todos','lists'])for(const[id,v]of Object.entries(d[k]||{})){if(!ok.test(id)||typeof v!=='object'||!v)continue;await db.doc(k+'/'+id).set(v);n++}
+  try{for(const k of['classes','todos','lists','feedback','mocks','reports'])for(const[id,v]of Object.entries(d[k]||{})){if(!ok.test(id)||typeof v!=='object'||!v)continue;await db.doc(k+'/'+id).set(v);n++}
     $('impT').value='';$('menuDlg').close();toast('Imported '+n+' items')}catch(e){toast('Import stopped: '+(e.code||e))}};
 }
 </script>
