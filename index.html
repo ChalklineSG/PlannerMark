@@ -853,7 +853,7 @@ function renderRp(){if(view!=='reports')return;
   const rows=L.students.map(s=>{const st=stats(s,p.from,p.to);const all=st.comp.flatMap(c=>Array(c.n).fill(c.avg));const av=all.length?all.reduce((a,b)=>a+b,0)/all.length:null;
     return `<tr data-s="${esc(s)}"><td><b>${esc(s)}</b></td><td>${st.L.length}</td><td>${st.hwRate===null?'–':Math.round(st.hwRate*100)+'%'}</td><td>${av===null?'–':av.toFixed(1)}</td><td>${reps[repId(s,p)]?'✎ edited':''}</td></tr>`}).join('');
   $('rpBody').innerHTML=`<table class="rt"><thead><tr><th>Student</th><th>Lessons</th><th>Homework on time</th><th>Avg score</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-   <div class="acts noprint"><button class="btn" id="rpPrintAll">Print all reports for this class</button></div>`}
+   <div class="acts noprint"><button class="btn" id="rpPrintAll">Print all reports for this class</button><button class="btn pri" id="sprExp">Export for Claude</button><button class="btn" id="sprImp">Import comments</button></div><p class="meta noprint" id="sprInfo">${sprInfo()}</p><input type="file" id="sprFile" accept=".json" hidden>`}
 function bars(st,lv){const ks=[...COMPS[lv].filter(k=>k!=='Mocks'),...st.comp.map(c=>c.k).filter(k=>!COMPS[lv].includes(k))],{good,bad}=pick(st),lo=new Set(bad.map(b=>b.k));
   return ks.map(k=>{const c=st.comp.find(x=>x.k===k);return `<div class="sbar"><span>${esc(k)}</span><div class="tr"><i class="${lo.has(k)?'lo':''}" style="width:${c?c.avg/SMAX*100:0}%"></i></div><b>${c?c.avg.toFixed(1)+' · '+c.n:'–'}</b></div>`}).join('')}
 const pct=m=>Math.round(m.pct)+'%';
@@ -891,6 +891,7 @@ function claudePrompt(s,st,lid,p){const L=lists[lid],{good,bad}=pick(st);
   t+=`\nLesson notes:\n`+[...st.L].reverse().map(l=>`- ${l.ds}${Object.keys(l.e.sc||{}).length?' ['+Object.entries(l.e.sc).map(([k,v])=>k+' '+v).join(', ')+']':''}: ${l.e.note||'(no comment)'}`).join('\n');return t}
 $('rpBody').addEventListener('click',async e=>{const tr=e.target.closest('tr[data-s]');if(tr)return openStudent(tr.dataset.s,$('rpList').value);
   if(e.target.id==='rpPrintAll')return printAll();
+  if(e.target.id==='sprExp')return sprExport();if(e.target.id==='sprImp')return sprImport();if(e.target.closest('[data-sprdir]')){e.preventDefault();return sprPick().then(renderRp)}
   const b=e.target.closest('[data-ra]');if(!b)return;const a=b.dataset.ra;
   if(a==='back'){rpStu=null;return renderRp()}
   const p=rpPeriod(),st=stats(rpStu.s,p.from,p.to),id=repId(rpStu.s,p);
@@ -901,6 +902,45 @@ let rpT=null;
 $('rpBody').addEventListener('input',e=>{if(e.target.id!=='rpText')return;const t=e.target.value,p=rpPeriod(),id=repId(rpStu.s,p);$('rpWc').textContent=wc(t)+' words · saving…';e.target.parentNode.querySelector('.po').textContent=t;
   clearTimeout(rpT);rpT=setTimeout(async()=>{reps[id]={text:t,student:rpStu.s,from:p.from,to:p.to,at:Date.now()};try{await db.doc('reports/'+id).set(reps[id]);if($('rpWc'))$('rpWc').textContent=wc(t)+' words · your edited version (saved)'}catch(err){toast('Could not save: '+(err.code||err))}},700)});
 function openStudent(s,lid){rpStu={s,lid};rpSeed=0;if(lid&&lists[lid])$('rpList').value=lid;show('reports');renderRp();scrollTo(0,0)}
+// Student SPRs: export data for Claude, import written comments
+const SPR_ROOT='Student SPRs';let sprDir=null,sprDirName=localStorage.getItem('pl.sprdir')||'';
+const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open('pl-fs',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction('h',mode),r=fn(t.objectStore('h'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}});
+const canDir=()=>'showDirectoryPicker' in window;
+async function sprHandle(){if(sprDir)return sprDir;try{sprDir=await idb('readonly',st=>st.get('spr'))||null}catch(e){}return sprDir}
+async function sprPick(){try{const h=await window.showDirectoryPicker({id:'spr',mode:'readwrite'});sprDir=h;sprDirName=h.name;localStorage.setItem('pl.sprdir',h.name);await idb('readwrite',st=>st.put(h,'spr'));if(h.name!==SPR_ROOT)toast('Tip: pick the folder named "'+SPR_ROOT+'"');return h}catch(e){return null}}
+async function sprReady(){let h=await sprHandle();if(!h)h=await sprPick();if(!h)return null;try{if((await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted')return null}catch(e){return null}return h}
+function sprInfo(){return canDir()?(sprDirName?`Files go to your "${esc(sprDirName)}" folder, in a sub-folder for the level. <a href="#" data-sprdir>Change folder</a>`:`The first time, pick your "${SPR_ROOT}" folder. The planner makes a sub-folder for each level (P5, P6, Sec 1 to Sec 4).`):`This browser can't save into a folder, so the file downloads. Move it into ${SPR_ROOT} › level folder.`}
+function levelName(lid){const L=lists[lid];if(!L)return'Other';const t=L.name+' '+Object.values(classes).filter(c=>c.list===lid).map(c=>c.name).join(' ');
+  let m=t.match(/\b(?:p|pri|primary)\s*([1-6])\b/i);if(m)return'P'+m[1];m=t.match(/\b(?:sec|secondary|s)\s*([1-5])\b/i);if(m)return'Sec '+m[1];return lvlOf(lid)==='Pri'?'Primary':'Secondary'}
+const sprBase=(L,p)=>(L.name+' '+(p.from<'2001'?'all':p.from)+' to '+(p.to>'2998'?'now':p.to)).replace(/[\\/:*?"<>|]+/g,'-').trim();
+function sprData(lid,p){const L=lists[lid],lv=lvlOf(lid);
+  return{kind:'planner-spr-export',version:1,class:L.name,level:levelName(lid),stage:lv==='Pri'?'Primary':'Secondary',from:p.from<'2001'?null:p.from,to:p.to>'2998'?null:p.to,exportedAt:new Date().toISOString(),
+   scale:'1 Starting out, 2 Developing, 3 Proficient, 4 Advanced, 5 Outstanding',
+   commentRules:'About 130 words. Warm and encouraging. 2 things the student did well, the 2 most pressing things to improve on, end with how the student can take action to improve. Use the student\'s name. Base it only on this data.',
+   commentsFile:sprBase(L,p)+' comments.json',
+   students:L.students.map(s=>{const st=stats(s,p.from,p.to),{good,bad}=pick(st),r=reps[repId(s,p)];
+    return{name:s,lessons:st.L.length,homework:{onTime:st.hw.done,late:st.hw.late,incomplete:st.hw.inc,missing:st.hw.miss},
+     components:st.comp.map(c=>({component:c.k,average:+c.avg.toFixed(2),lessons:c.n,latest:c.last})),strongest:good.map(g=>g.k),weakest:bad.map(g=>g.k),
+     disposition:st.tags.map(([t,n])=>({chip:t,times:n})),
+     marks:st.marks.map(m=>({component:m.k,averagePercent:Math.round(m.pct),scores:m.list.map(x=>({date:x.ds,got:x.g,outOf:x.m,...(x.mc?{content:x.c,contentOutOf:x.mc,language:x.l,languageOutOf:x.ml}:{})}))})),
+     mocks:st.mocks.map(m=>({test:m.test,percent:Math.round(m.pct),date:m.date||null,sections:m.inapp?m.rows.filter(x=>x.g!==null).map(x=>({section:x.n,got:x.g,outOf:x.m,counted:!x.x})):undefined})),
+     lessonNotes:[...st.L].reverse().map(l=>({date:l.ds,covered:l.comps,scores:l.e.sc||{},homework:l.noHw?'no homework set':(l.e.hw||null),chips:l.e.tags||[],note:l.e.note||''})),
+     currentComment:r?r.text:null}})}}
+async function sprExport(){const lid=$('rpList').value,L=lists[lid],p=rpPeriod();if(!L)return;const d=sprData(lid,p),txt=JSON.stringify(d,null,1),name=sprBase(L,p)+'.json';
+  if(canDir()){const h=await sprReady();if(h){try{const sub=await h.getDirectoryHandle(d.level,{create:true}),f=await sub.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(txt);await w.close();
+    toast(`Saved to ${h.name} › ${d.level} › ${name}`);renderRp();return}catch(e){toast('Could not save to the folder, so it will download instead.')}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(`Downloaded. Put it in ${SPR_ROOT} › ${d.level}`)}
+async function sprApply(txt){const lid=$('rpList').value,L=lists[lid],p=rpPeriod();let d;try{d=JSON.parse(txt)}catch(e){return toast('That file is not a comments file.')}
+  const cm=d.comments||{};if(d.class&&d.class!==L.name&&!confirm(`This file is for ${d.class}, but ${L.name} is open. Use it anyway?`))return;
+  const hit=L.students.map(s=>[s,Object.keys(cm).find(k=>norm(k)===norm(s))]).filter(([,k])=>k&&String(cm[k]).trim());
+  if(!hit.length)return toast('No comments in that file match this class.');
+  const ed=hit.filter(([s])=>reps[repId(s,p)]).length;if(ed&&!confirm(`Fill ${hit.length} comments? ${ed} you already edited will be replaced.`))return;
+  for(const[s,k]of hit){const id=repId(s,p);reps[id]={text:String(cm[k]).trim(),student:s,from:p.from,to:p.to,at:Date.now(),by:'claude'};try{await db.doc('reports/'+id).set(reps[id])}catch(e){toast('Could not save: '+(e.code||e));return}}
+  toast(`Filled ${hit.length} of ${L.students.length} comments.`);renderRp()}
+async function sprImport(){const lid=$('rpList').value,L=lists[lid],p=rpPeriod();if(!L)return;
+  if(canDir()){const h=await sprReady();if(h){try{const sub=await h.getDirectoryHandle(levelName(lid)),f=await sub.getFileHandle(sprBase(L,p)+' comments.json');return sprApply(await(await f.getFile()).text())}catch(e){toast('No comments file found yet, so pick it yourself.')}}}
+  $('sprFile').value='';$('sprFile').click()}
+document.addEventListener('change',async e=>{if(e.target.id==='sprFile'&&e.target.files[0])sprApply(await e.target.files[0].text())});
 function printAll(){const lid=$('rpList').value,L=lists[lid],p=rpPeriod();if(!L)return;
   $('rpAll').innerHTML=L.students.map(s=>{const st=stats(s,p.from,p.to),r=reps[repId(s,p)];return paperHTML(s,st,lid,p,r?r.text:draft(s,st,0))+'</div>'}).join('');
   document.body.classList.add('pall');print();setTimeout(()=>document.body.classList.remove('pall'),500)}
