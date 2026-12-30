@@ -75,6 +75,19 @@ body.pasting .col{cursor:copy}
 .badge.cat{background:var(--acc2);color:var(--ink)}
 .badge.cyc{background:#2d5fa8;color:#fff}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:9px;background:var(--ink);color:var(--bg);vertical-align:1px}
+/* month view */
+#month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+#month .mh{font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:6px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+#month .md{min-height:112px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;cursor:pointer;overflow:hidden}
+#month .md.out{background:var(--hi);opacity:.55}#month .md.now .dn{background:var(--acc);color:#fff}
+#month .dn{display:inline-block;min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;font-weight:700;font-size:13px;margin-bottom:2px}
+#month .me{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--panel));color:var(--ink);border-radius:4px;font-size:11.5px;line-height:1.25;padding:2px 4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#month .me.skip{text-decoration:line-through;opacity:.5}#month .me.onlv{opacity:.6}
+#month .phc,#month .lv{font-size:11px;padding:2px 4px;margin-bottom:2px;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#month .more{font-size:11px;color:var(--mute);font-weight:700}
+#month .cyc{font-size:10px;padding:0 4px}
+@media (max-width:700px){#month .md{min-height:76px;padding:2px}#month .me,#month .phc,#month .lv{font-size:10px;line-height:1.15;padding:1px 3px;white-space:normal;overflow-wrap:anywhere;max-height:3.6em}#month .me .t,#month .me .cyc{display:none}}
+body.mmode #tray,body.mmode #grid,body.mmode #weekList{display:none!important}
 /* agenda (phone week + today) */
 .day{margin-bottom:14px}.day h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:700}
 .day h3.now{color:var(--acc)}
@@ -224,9 +237,9 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
   <div class="printall" id="rpAll"></div>
  </div>
  <div id="weekView" hidden>
-  <div class="bar"><h2 id="weekTitle">Week</h2><button class="btn" id="prevW" aria-label="Previous week">‹</button><button class="btn" id="thisW">This week</button><button class="btn" id="nextW" aria-label="Next week">›</button><button class="btn pri" id="addClassW">+ Add</button></div>
+  <div class="bar"><h2 id="weekTitle">Week</h2><div class="seg" id="calMode" style="flex:none"><button type="button" data-m="week" aria-pressed="true">Week</button><button type="button" data-m="month" aria-pressed="false">Month</button></div><button class="btn" id="prevW" aria-label="Previous week">‹</button><button class="btn" id="thisW">This week</button><button class="btn" id="nextW" aria-label="Next week">›</button><button class="btn pri" id="addClassW">+ Add</button></div>
   <div class="tray" id="tray"><span>Quick add: drag onto the timetable</span><button class="chip" data-cat="Class" style="--c:#b7791f">Class</button><button class="chip" data-cat="Meeting" style="--c:#4a5560">Meeting</button><button class="chip" data-cat="PD course" style="--c:#7b3f8c">PD course</button><button class="chip" data-cat="Stand-in" style="--c:#0d7680">Stand-in</button><button class="chip" data-cat="Event" style="--c:#2d5fa8">Event</button><button class="chip" data-cat="Other" style="--c:#c8371e">Other</button></div>
-  <div class="wk" id="grid"></div>
+  <div class="wk" id="grid"></div><div id="month" hidden></div>
   <div id="weekList"></div>
  </div>
 </section>
@@ -335,6 +348,7 @@ function evLabel(o){const D=o.c.draft?'<span class="dbadge">Add details</span> '
 
 function renderWeek(){
   if(drag?.moved)return;
+  if(typeof calM!=='undefined'&&calM==='month'){renderMonth();return}
   const days=[...Array(7)].map((_,i)=>addD(weekStart,i)),today=ymd(new Date());
   const end=days[6];
   $('weekTitle').textContent=`${weekStart.getDate()} ${weekStart.toLocaleString('en-GB',{month:'short'})} – ${end.getDate()} ${end.toLocaleString('en-GB',{month:'short'})}`;
@@ -413,9 +427,23 @@ function show(v){view=v;document.body.dataset.v=v;for(const b of document.queryS
   $('todayView').hidden=v!=='today';$('weekView').hidden=v!=='week';$('listsView').hidden=v!=='lists';$('fbView').hidden=v!=='feedback';$('rpView').hidden=v!=='reports';if(v!=='feedback'&&fbSel)fbFlush();if(v!=='todo')$('mainCard').hidden=false;
   try{localStorage.setItem('pl.view',v)}catch(e){}renderFb(true);renderRp()}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
-$('prevW').onclick=()=>{weekStart=addD(weekStart,-7);renderWeek()};
-$('nextW').onclick=()=>{weekStart=addD(weekStart,7);renderWeek()};
-$('thisW').onclick=()=>{weekStart=monday(new Date());renderWeek()};
+let calM='week',monthAt=new Date(new Date().getFullYear(),new Date().getMonth(),1);try{if(localStorage.getItem('pl.cal')==='month')calM='month'}catch(e){}
+function setCal(m){calM=m;try{localStorage.setItem('pl.cal',m)}catch(e){}for(const b of $('calMode').children)b.setAttribute('aria-pressed',b.dataset.m===m);document.body.classList.toggle('mmode',m==='month');$('month').hidden=m!=='month';$('thisW').textContent=m==='month'?'This month':'This week';renderWeek()}
+$('calMode').onclick=e=>{const b=e.target.closest('button');if(b)setCal(b.dataset.m)};
+$('prevW').onclick=()=>{if(calM==='month')monthAt=new Date(monthAt.getFullYear(),monthAt.getMonth()-1,1);else weekStart=addD(weekStart,-7);renderWeek()};
+$('nextW').onclick=()=>{if(calM==='month')monthAt=new Date(monthAt.getFullYear(),monthAt.getMonth()+1,1);else weekStart=addD(weekStart,7);renderWeek()};
+$('thisW').onclick=()=>{const n=new Date();if(calM==='month')monthAt=new Date(n.getFullYear(),n.getMonth(),1);else weekStart=monday(n);renderWeek()};
+function renderMonth(){const first=monthAt,start=monday(first),today=ymd(new Date());
+  $('weekTitle').textContent=first.toLocaleString('en-GB',{month:'long',year:'numeric'});
+  const last=new Date(first.getFullYear(),first.getMonth()+1,0),n=Math.ceil((Math.round((last-start)/864e5)+1)/7)*7;
+  let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="mh">${d}</div>`).join('');
+  for(let i=0;i<n;i++){const d=addD(start,i),ds=ymd(d),os=occOn(ds),MX=4;
+    h+=`<div class="md${d.getMonth()!==first.getMonth()?' out':''}${ds===today?' now':''}" data-day="${ds}"><span class="dn">${d.getDate()}</span>${phChip(ds)}${leaveOn(ds).map(lvChip).join('')}`+
+      os.slice(0,MX).map(o=>{const cy=cycleOf(o.c,o.ds);return `<button class="me${o.skip?' skip':''}${o.leave||o.ph?' onlv':''}" data-id="${esc(o.id)}" data-ds="${ds}" style="--c:${colOf(o.c)}" title="${esc(o.c.name)} ${fmtT(o.c.start)}"><span class="t">${fmtT(o.c.start)} </span>${esc(o.c.name)}${cy?` <span class="badge cyc">${cy}</span>`:''}</button>`}).join('')+
+      (os.length>MX?`<div class="more">+${os.length-MX} more</div>`:'')+'</div>'}
+  $('month').innerHTML=h}
+$('month').addEventListener('click',e=>{if(e.target.closest('.lv'))return;const b=e.target.closest('.me');if(b){$('cType').hidden=false;openClass(b.dataset.id,b.dataset.ds);e.stopPropagation();return}
+  const c=e.target.closest('.md');if(c){weekStart=monday(parse(c.dataset.day));setCal('week')}});
 
 // class lists
 let editL=null;
@@ -873,6 +901,7 @@ $('rpFile').onchange=async()=>{const f=$('rpFile').files[0];$('rpFile').value=''
     toast(`Imported ${out.length} scores for ${new Set(out.map(m=>norm(m.student))).size} students (${hit.size} match your class lists).`)}
   catch(err){console.warn(err);toast('Could not read that file: '+(err.message||err))}};
 
+if(calM==='month')setCal('month');
 try{const v=localStorage.getItem('pl.view');if(v)show(v)}catch(e){}
 render();
 setInterval(()=>{render();autoMark()},60000);
