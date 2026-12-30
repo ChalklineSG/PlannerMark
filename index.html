@@ -390,7 +390,7 @@ async function autoMark(){
     for(let i=0;i<=7;i++){
       const ds=ymd(addD(now,-i));
       for(const o of occOn(ds)){
-        const c=o.c;if(o.skip||o.leave||o.ph||c.mark===false||catOf(c)!=='Class')continue;
+        const c=o.c;if(o.skip||o.leave||c.mark===false||catOf(c)!=='Class')continue;
         if(c.since&&ds<c.since)continue;
         if(ds===today&&mins(c.end)>nm)continue;
         const id=('m_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
@@ -662,7 +662,7 @@ const allTags=()=>[...DEF_TAGS,...(fset.tags||[]).filter(t=>!DEF_TAGS.includes(t
 function rosterOf(c,ds){const L=lists[c.list];if(!L)return{inc:[],out:[]};const a=(c.att||{})[ds]||{},out=(a.out||[]).filter(x=>L.students.includes(x));
   return{inc:[...L.students.filter(x=>!out.includes(x)),...(a.in||[]).filter(x=>!L.students.includes(x))],out}}
 const filled=e=>!!e&&(!!e.hw||Object.keys(e.oral||{}).length>0||Object.keys(e.mock||{}).length>0||Object.keys(e.mk||{}).length>0||Object.keys(e.sc||{}).length>0||(e.tags||[]).length>0||!!(e.note||'').trim());
-function lessonsOn(ds){return occOn(ds).filter(o=>!o.skip&&!o.leave&&!o.ph&&catOf(o.c)==='Class'&&o.c.list&&lists[o.c.list])}
+function lessonsOn(ds){return occOn(ds).filter(o=>!o.skip&&!o.leave&&catOf(o.c)==='Class'&&o.c.list&&lists[o.c.list])}
 
 function renderFb(force){
   if(view!=='feedback')return;
