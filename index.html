@@ -642,7 +642,7 @@ function renderFb(force){
   let h=`<div class="bar noprint"><button class="btn" data-fa="back">‹ Lessons</button><h2 style="margin-left:6px">${esc(c.name)} · ${fmtD(fbSel.ds)}</h2></div>
    <p class="meta" style="margin-top:-6px">${fmtT(c.start)} · ${esc(lists[c.list].name)} · ${r.inc.length} students${r.out.length?' · '+r.out.length+' absent':''} · <span id="fbDone">${done}</span> done · ${lv==='Pri'?'Primary':'Secondary'} components</p>
    <div class="fh">This lesson covered (tap one or more)</div><div class="fcs">${COMPS[lv].map(k=>`<button class="fc" data-fa="comp" data-v="${esc(k)}" aria-pressed="${d.comps.includes(k)}">${esc(k)}</button>`).join('')}</div>
-   <div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">`;
+   <label class="chk" style="margin:12px 0 10px"><input type="checkbox" id="fbNoHw" ${d.noHw?'checked':''}> No homework this lesson</label>${d.noHw?'':`<div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">`}`;
   h+=r.inc.map(s=>`<div class="fs" data-s="${esc(s)}">${stuCard(s)}</div>`).join('');
   h+=r.out.map(s=>`<div class="fs ab"><div class="nm"><b>${esc(s)}</b><span class="meta">absent</span></div></div>`).join('');
   el.innerHTML=h;
@@ -652,7 +652,7 @@ function lessonBtn(o){const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds),n=d?r.inc
 function stuCard(s){const d=fbDraft,e=d.e[s]||{},sc=e.sc||{},tg=e.tags||[];
   const tags=[...allTags(),...tg.filter(t=>!allTags().includes(t))];
   return `<div class="nm"><b data-fa="stu" data-s="${esc(s)}">${esc(s)}</b><span class="fsv${fbPend.has(s)?' p':''}">${fbPend.has(s)?'saving…':filled(e)?'✓ saved':''}</span></div>
-   <div class="fh">Homework${d.hwTask?' · '+esc(d.hwTask):''}</div><div class="fcs">${HW.map(([k,l,cl])=>`<button class="fc ${cl}" data-fa="hw" data-s="${esc(s)}" data-v="${k}" aria-pressed="${e.hw===k}">${l}</button>`).join('')}</div>
+   ${d.noHw?'':`<div class="fh">Homework${d.hwTask?' · '+esc(d.hwTask):''}</div><div class="fcs">${HW.map(([k,l,cl])=>`<button class="fc ${cl}" data-fa="hw" data-s="${esc(s)}" data-v="${k}" aria-pressed="${e.hw===k}">${l}</button>`).join('')}</div>`}
    ${d.comps.length?`<div class="fh">Progress this lesson (1 Emerging · 4 Excelling)</div>`+d.comps.map(k=>`<div class="sr"><span>${esc(k)}</span>${[1,2,3,4].map(v=>`<button class="sd" data-fa="sc" data-s="${esc(s)}" data-k="${esc(k)}" data-v="${v}" aria-pressed="${sc[k]===v}">${v}</button>`).join('')}<i>${sc[k]?LVL[sc[k]]:''}</i></div>`).join(''):'<div class="fh">Progress</div><div class="meta">Tap the components this lesson covered (above) to score them.</div>'}
    <div class="fh">Disposition</div><div class="fcs">${tags.map(t=>`<button class="fc ${NEG_TAGS.includes(t)?'r':''}" data-fa="tag" data-s="${esc(s)}" data-v="${esc(t)}" aria-pressed="${tg.includes(t)}">${esc(t)}</button>`).join('')}<button class="fc add" data-fa="addtag" data-s="${esc(s)}">+ tag</button></div>
    <div class="fh">Quick comment</div><textarea rows="2" data-note="${esc(s)}" placeholder="Type or dictate…">${esc(e.note||'')}</textarea>`}
@@ -683,16 +683,16 @@ $('fbBody').addEventListener('click',e=>{const b=e.target.closest('[data-fa]');i
   fbSave(s);redrawCard(s)});
 $('fbBody').addEventListener('input',e=>{if(e.target.dataset.note!==undefined){const s=e.target.dataset.note;ent(s).note=e.target.value;fbPend.add(s);const v=e.target.closest('.fs').querySelector('.fsv');if(v){v.className='fsv p';v.textContent='saving…'}fbSave(s)}
   if(e.target.id==='fbHw'){fbDraft.hwTask=e.target.value;fbSave()}});
-$('fbBody').addEventListener('change',e=>{if(e.target.id==='fbDate'){fbDate=e.target.value;renderFb(true)}if(e.target.id==='fbHw')for(const el of document.querySelectorAll('#fbBody .fs[data-s]'))redrawCard(el.dataset.s)});
+$('fbBody').addEventListener('change',e=>{if(e.target.id==='fbNoHw'){fbDraft.noHw=e.target.checked;fbSave();const y=scrollY;renderFb(true);scrollTo(0,y);return}if(e.target.id==='fbDate'){fbDate=e.target.value;renderFb(true)}if(e.target.id==='fbHw')for(const el of document.querySelectorAll('#fbBody .fs[data-s]'))redrawCard(el.dataset.s)});
 addEventListener('pagehide',()=>fbFlush());
 
 // ---- reports ----
 function rpPeriod(){return{from:$('rpFrom').value||'2000-01-01',to:$('rpTo').value||'2999-12-31'}}
 function stats(s,from,to){const n=norm(s),L=[];
-  for(const d of Object.values(fb)){if(!d.ds||d.ds<from||d.ds>to)continue;const k=Object.keys(d.e||{}).find(x=>norm(x)===n);if(k&&filled(d.e[k]))L.push({ds:d.ds,cname:d.cname,comps:d.comps||[],hwTask:d.hwTask,e:d.e[k]})}
+  for(const d of Object.values(fb)){if(!d.ds||d.ds<from||d.ds>to)continue;const k=Object.keys(d.e||{}).find(x=>norm(x)===n);if(k&&filled(d.e[k]))L.push({ds:d.ds,cname:d.cname,comps:d.comps||[],hwTask:d.hwTask,noHw:!!d.noHw,e:d.e[k]})}
   L.sort((a,b)=>b.ds.localeCompare(a.ds));
   const hw={done:0,late:0,inc:0,miss:0},sc={},tags={},seq=[];
-  for(const l of[...L].reverse()){if(l.e.hw)hw[l.e.hw]++;const v=Object.values(l.e.sc||{});if(v.length)seq.push(v.reduce((a,b)=>a+b,0)/v.length);
+  for(const l of[...L].reverse()){if(l.e.hw&&!l.noHw)hw[l.e.hw]++;const v=Object.values(l.e.sc||{});if(v.length)seq.push(v.reduce((a,b)=>a+b,0)/v.length);
     for(const[k,x]of Object.entries(l.e.sc||{}))(sc[k]=sc[k]||[]).push(x);for(const t of l.e.tags||[])tags[t]=(tags[t]||0)+1}
   const hwN=hw.done+hw.late+hw.inc+hw.miss,comp=Object.entries(sc).map(([k,v])=>({k,avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length,last:v[v.length-1]}));
   let trend=0;if(seq.length>=4){const h=Math.floor(seq.length/2),a=seq.slice(0,h),b=seq.slice(-h),m=x=>x.reduce((p,q)=>p+q,0)/x.length;trend=m(b)-m(a)}
@@ -755,7 +755,7 @@ function renderStu(){const s=rpStu.s,lid=rpStu.lid,lv=lvlOf(lid),p=rpPeriod(),st
     <div class="kv"><span>Tags</span><b style="text-align:right">${tg}</b></div></div>
    <div class="card" style="margin-bottom:10px"><div class="fh" style="margin-top:0">Mock scores</div>${st.mocks.length?st.mocks.map(m=>`<div class="kv"><span>${esc(m.test)}${m.cond?' ('+esc(m.cond.toLowerCase())+')':''}${m.cls?' · '+esc(m.cls):''}</span><b>${pct(m)}</b></div>`).join(''):'<div class="meta">None found for this name. Import your mocks tracker at the top of this tab.</div>'}</div>
    <div class="fh">Lesson log (${st.L.length})</div>${st.L.map(l=>`<div class="fs"><div class="nm"><b style="cursor:default">${fmtD(l.ds)}</b><span class="meta">${esc(l.cname||'')}</span></div>
-     <div class="meta">${l.e.hw?'Homework: '+HW.find(x=>x[0]===l.e.hw)[1]+' · ':''}${Object.entries(l.e.sc||{}).map(([k,v])=>esc(k)+' '+v).join(' · ')}${(l.e.tags||[]).length?' · '+esc(l.e.tags.join(', ')):''}</div>${l.e.note?`<div style="margin-top:4px">${esc(l.e.note)}</div>`:''}</div>`).join('')||'<div class="empty">No feedback in this period yet.</div>'}
+     <div class="meta">${l.noHw?'No homework · ':l.e.hw?'Homework: '+HW.find(x=>x[0]===l.e.hw)[1]+' · ':''}${Object.entries(l.e.sc||{}).map(([k,v])=>esc(k)+' '+v).join(' · ')}${(l.e.tags||[]).length?' · '+esc(l.e.tags.join(', ')):''}</div>${l.e.note?`<div style="margin-top:4px">${esc(l.e.note)}</div>`:''}</div>`).join('')||'<div class="empty">No feedback in this period yet.</div>'}
    <div class="fh" style="margin-top:18px">Progress report</div></div>`;
   h+=paperHTML(s,st,lid,p,text).replace('<div class="po">',`<textarea id="rpText" rows="10">${esc(text)}</textarea><div class="wc noprint" id="rpWc">${wc(text)} words · ${saved?'your edited version (saved)':'draft from your lesson notes, edit freely'}</div><div class="po">`)+'</div>';
   h+=`<div class="acts noprint" style="justify-content:stretch"><button class="btn" data-ra="redraft">↻ Redraft</button><button class="btn" data-ra="claude">Copy for Claude</button><button class="btn pri" data-ra="print">Print / save as PDF</button></div>`;
