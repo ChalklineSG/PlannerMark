@@ -216,11 +216,23 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
  .paper{border:0;padding:0;margin:0}.paper textarea{display:none}.paper .po{display:block}
  body.pall #rpView>*:not(.printall){display:none!important}body.pall .printall{display:block}body.pall .printall .paper{break-after:page}
 }
+/* The Loop */
+body[data-v=loop] main{grid-template-columns:minmax(0,1fr)}body[data-v=loop] #todoCard{display:none}
+.lbadge{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#e85d04;color:#fff;font-size:11px;font-weight:800;line-height:18px;vertical-align:1px}
+.lw2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media (max-width:900px){.lw2{grid-template-columns:1fr}}
+.lcard{display:grid;gap:8px;margin-bottom:12px;background:var(--hi)}.lcard label{font-size:13px}
+.lrow{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px}.lrow>span{flex:1}.lrow small{display:block;color:var(--mute);font-size:12.5px}.lrow .btn{min-height:34px;padding:4px 10px}
+.lchip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:14px;padding:4px 10px;font:inherit;font-size:13px}.lchip button{border:0;background:none;padding:0 2px;color:var(--mute)}
+.lsetup{margin-bottom:14px;border:2px solid #ffc94d}.lst{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.lst>b{display:block;font-size:15px;margin-bottom:4px}.lst.ok>b{color:#16a34a}.lst ol{margin:6px 0;padding-left:20px}.lst code{font-size:12.5px;background:var(--hi);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.lmsg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;max-width:92%}.lmsg.t{margin-left:auto;background:color-mix(in srgb,#16a34a 10%,var(--panel))}.lmsg .meta{display:flex;gap:6px}.lmt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}
+.lx{margin-left:auto;border:0;background:none;color:var(--mute);padding:0 2px}.lth{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lth img{width:92px;height:92px;object-fit:cover;border-radius:8px;cursor:pointer;background:var(--hi)}
+.lhw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}.lhw .chk{margin:0}.ldue{display:flex;align-items:center;gap:6px;font-weight:500}.ldue input{width:auto;min-height:36px;padding:4px 8px}
+#lsIdW{border-top:1px solid var(--line);padding-top:10px}#lsIdW summary{cursor:pointer;padding:4px 0}.idr{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:8px;font-weight:500;margin-top:6px}.idr small{grid-column:1/-1;font-size:12px}.idr input{min-height:38px;padding:6px 8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body data-v="today">
 <header><h1>My Planner</h1>
-<nav><button data-v="today" aria-current="true">Today</button><button data-v="week">Week</button><button data-v="todo">To-do</button><button data-v="lists">Class lists</button><button data-v="feedback">Feedback</button><button data-v="reports">Reports</button></nav>
+<nav><button data-v="today" aria-current="true">Today</button><button data-v="week">Week</button><button data-v="todo">To-do</button><button data-v="lists">Class lists</button><button data-v="feedback">Feedback</button><button data-v="reports">Reports</button><button data-v="loop">Loop</button></nav>
 <span id="sync">Connecting…</span><button class="btn hb" id="menuB" aria-label="Menu">Menu</button></header>
 <div id="signin" hidden><div class="card si"><h2>My Planner</h2><p>Sign in with your Google account to see your timetable and to-do list. Your data syncs across every device you sign in on.</p><button class="btn pri" id="gBtn">Sign in with Google</button><p class="meta" id="siErr"></p></div></div>
 <div id="setup" hidden><div class="card si"><h2>Almost ready</h2><p>This planner still needs its Firebase settings. Paste them into <code>config.js</code>.</p></div></div>
@@ -239,9 +251,11 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
   <div id="lsEd"><label>Class name<input id="lsName" placeholder="e.g. Mon Sec 2 5pm"></label>
   <label>Students, one per line (paste from Excel works)<textarea id="lsStu" rows="12"></textarea></label>
   <div class="acts"><button type="button" class="btn ghost l" id="lsDel">Delete list</button><button type="button" class="btn pri" id="lsSave">Save</button></div>
-  <p class="meta" id="lsUsed"></p></div></div>
+  <p class="meta" id="lsUsed"></p>
+  <details id="lsIdW"><summary><b>Student IDs for The Loop</b> <span class="meta" id="lsIdN"></span></summary><p class="meta">Students and parents type this ID once to see their own homework ticks and messages on The Loop. Leave it blank for anyone who shouldn't have access yet.</p><div id="lsIds"></div><div class="acts"><button type="button" class="btn pri" id="lsIdSave">Save IDs</button></div></details></div></div>
  </div>
  <div id="fbView" hidden class="fw"><div id="fbBody"></div></div>
+ <div id="loopView" hidden></div>
  <div id="rpView" hidden>
   <div id="rpTop" class="noprint">
    <div class="bar"><h2>Reports</h2><button class="btn" id="mkB">Marks and mocks setup</button><button class="btn" id="rpImp">Import mock scores</button><input type="file" id="rpFile" accept=".xlsx,.xls,.csv" hidden></div>
@@ -308,6 +322,7 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="loop/common.js"></script>
 <script>
 {
 const COLS=['#c8371e','#2d5fa8','#0d7680','#b7791f','#7b3f8c','#4a5560'];
@@ -461,8 +476,8 @@ async function autoMark(){
 
 // navigation
 function show(v){view=v;document.body.dataset.v=v;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.v===v);
-  $('todayView').hidden=v!=='today';$('weekView').hidden=v!=='week';$('listsView').hidden=v!=='lists';$('fbView').hidden=v!=='feedback';$('rpView').hidden=v!=='reports';if(v!=='feedback'&&fbSel)fbFlush();if(v!=='todo')$('mainCard').hidden=false;
-  try{localStorage.setItem('pl.view',v)}catch(e){}renderFb(true);renderRp()}
+  $('todayView').hidden=v!=='today';$('weekView').hidden=v!=='week';$('listsView').hidden=v!=='lists';$('fbView').hidden=v!=='feedback';$('rpView').hidden=v!=='reports';$('loopView').hidden=v!=='loop';if(v!=='feedback'&&fbSel)fbFlush();if(v!=='todo')$('mainCard').hidden=false;
+  try{localStorage.setItem('pl.view',v)}catch(e){}renderFb(true);renderRp();renderLoop()}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 let calM='week',monthAt=new Date(new Date().getFullYear(),new Date().getMonth(),1);try{if(localStorage.getItem('pl.cal')==='month')calM='month'}catch(e){}
 function setCal(m){calM=m;try{localStorage.setItem('pl.cal',m)}catch(e){}for(const b of $('calMode').children)b.setAttribute('aria-pressed',b.dataset.m===m);document.body.classList.toggle('mmode',m==='month');$('month').hidden=m!=='month';$('thisW').textContent=m==='month'?'This month':'This week';renderWeek()}
@@ -487,14 +502,14 @@ let editL=null;
 function renderLists(){const ent=Object.entries(lists).sort((a,b)=>(a[1].order??0)-(b[1].order??0));
   $('lsList').innerHTML=ent.length?ent.map(([k,l])=>`<button class="lsi" data-l="${esc(k)}" aria-current="${k===editL}">${esc(l.name)}<span>${l.students.length}</span></button>`).join(''):'<div class="empty">No class lists yet.</div>';
   $('lsEd').hidden=!editL&&!$('lsEd').dataset.new}
-function openList(k){editL=k;$('lsEd').dataset.new=k?'':'1';const l=k?lists[k]:{name:'',students:[]};$('lsName').value=l.name;$('lsStu').value=l.students.join('\n');$('lsDel').hidden=!k;
+function openList(k){editL=k;$('lsEd').dataset.new=k?'':'1';const l=k?lists[k]:{name:'',students:[]};$('lsName').value=l.name;$('lsStu').value=l.students.join('\n');$('lsDel').hidden=!k;$('lsIds').innerHTML=idsUI();$('lsIdN').textContent=k?'('+Object.keys(l.ids||{}).filter(s=>l.students.includes(s)).length+' of '+l.students.length+')':'';
   const used=k?Object.values(classes).filter(c=>c.list===k).map(c=>c.name):[];$('lsUsed').textContent=used.length?'Tagged to: '+used.join(', '):'Not tagged to any class yet. Open a class in your timetable and pick this list.';renderLists()}
 $('lsList').onclick=e=>{const b=e.target.closest('.lsi');if(b)openList(b.dataset.l)};
 $('lsAdd').onclick=()=>{openList(null);$('lsName').focus()};
 $('lsSave').onclick=async()=>{if(!db)return;const name=$('lsName').value.trim();if(!name){toast('Give the class a name.');return}
   const students=[...new Set($('lsStu').value.split(/\r?\n|\t/).map(x=>x.trim()).filter(Boolean))];
   const ref=editL?db.doc('lists/'+editL):db.collection('lists').doc();const order=editL?lists[editL].order??0:Object.keys(lists).length;
-  try{await ref.set({...(editL&&lists[editL].level?{level:lists[editL].level}:{}),name,students,order});editL=ref.id||editL;toast('Class list saved')}catch(err){toast('Could not save: '+(err.code||err))}};
+  try{await ref.set({...(editL&&lists[editL].level?{level:lists[editL].level}:{}),...(editL&&lists[editL].ids?{ids:lists[editL].ids}:{}),name,students,order});editL=ref.id||editL;toast('Class list saved')}catch(err){toast('Could not save: '+(err.code||err))}};
 $('lsDel').onclick=async()=>{if(!editL||!confirm('Delete this class list?'))return;await db.doc('lists/'+editL).delete();editL=null;$('lsEd').dataset.new='';renderLists()};
 // attendance for one lesson
 function attUI(){const k=$('cList').value,L=lists[k],on=L&&editC&&editDs&&['Class','Stand-in'].includes($('cCat').value);$('cAtt').hidden=!on;if(!on)return;
@@ -750,7 +765,7 @@ function renderFb(force){
   let h=`<div class="bar noprint"><button class="btn" data-fa="back">‹ Lessons</button><h2 style="margin-left:6px">${esc(c.name)} · ${fmtD(fbSel.ds)}${cycB({c,ds:fbSel.ds})}</h2></div>
    <p class="meta" style="margin-top:-6px">${fmtT(c.start)} · ${esc(lists[c.list].name)} · ${r.inc.length} student${r.inc.length===1?'':'s'}${r.out.length?' · '+r.out.length+' absent':''} · <span id="fbDone">${done}</span> done · ${lv==='Pri'?'Primary':'Secondary'} components</p>
    <div class="fh">This lesson covered (tap one or more)</div><div class="fcs">${COMPS[lv].map(k=>`<button class="fc" data-fa="comp" data-v="${esc(k)}" aria-pressed="${d.comps.includes(k)}">${esc(k)}</button>`).join('')}</div>
-   ${d.comps.some(k=>k!=='Orals'&&maxOf(d,lv,k))?`<div class="fh">Marked out of (this lesson)</div><div class="mxr">${d.comps.filter(k=>k!=='Orals'&&maxOf(d,lv,k)).map(k=>{const p=partsOf(d,lv,k);return p?`<label>${esc(k)} C<input data-maxp="${esc(k)}" data-part="c" inputmode="decimal" value="${p.c}"></label><label>L<input data-maxp="${esc(k)}" data-part="l" inputmode="decimal" value="${p.l}"></label>`:`<label>${esc(k)}<input data-max="${esc(k)}" inputmode="decimal" value="${maxOf(d,lv,k)}"></label>`}).join('')}</div>`:''}${d.comps.includes('Mocks')?`<div class="fh">Mock paper</div><input id="fbMockName" value="${esc(d.mockName||'')}" placeholder="Name, e.g. Term 1 Mocks 1" autocomplete="off"><details style="margin-top:6px"><summary class="meta" style="cursor:pointer">Sections and marks for this paper (tap to edit)</summary><textarea id="fbMockT" rows="6" style="margin-top:6px;font-size:14px">${esc(mockText(d,lv))}</textarea><p class="meta" style="margin:4px 0 0">One section per line, e.g. "COE 20". Add "(not counted)" to leave a section out of the total. Split a section like "Summary Writing: Content 8, Language 7". Changes here only affect this lesson. Change the usual paper in Reports › Marks setup.</p></details>${picBlock()}`:''}${d.comps.includes('Orals')?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer">Orals sections and marks for this lesson (tap to edit)</summary><textarea id="fbOralT" rows="3" style="margin-top:6px;font-size:14px">${esc(paperText('Orals',d,lv))}</textarea><p class="meta" style="margin:4px 0 0">Changes here only affect this lesson. Change the usual sections in Reports › Marks and mocks setup.</p></details>`:''}<label class="chk" style="margin:12px 0 10px"><input type="checkbox" id="fbNoHw" ${d.noHw?'checked':''}> No homework this lesson</label>${d.noHw?'':`<div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">`}`;
+   ${d.comps.some(k=>k!=='Orals'&&maxOf(d,lv,k))?`<div class="fh">Marked out of (this lesson)</div><div class="mxr">${d.comps.filter(k=>k!=='Orals'&&maxOf(d,lv,k)).map(k=>{const p=partsOf(d,lv,k);return p?`<label>${esc(k)} C<input data-maxp="${esc(k)}" data-part="c" inputmode="decimal" value="${p.c}"></label><label>L<input data-maxp="${esc(k)}" data-part="l" inputmode="decimal" value="${p.l}"></label>`:`<label>${esc(k)}<input data-max="${esc(k)}" inputmode="decimal" value="${maxOf(d,lv,k)}"></label>`}).join('')}</div>`:''}${d.comps.includes('Mocks')?`<div class="fh">Mock paper</div><input id="fbMockName" value="${esc(d.mockName||'')}" placeholder="Name, e.g. Term 1 Mocks 1" autocomplete="off"><details style="margin-top:6px"><summary class="meta" style="cursor:pointer">Sections and marks for this paper (tap to edit)</summary><textarea id="fbMockT" rows="6" style="margin-top:6px;font-size:14px">${esc(mockText(d,lv))}</textarea><p class="meta" style="margin:4px 0 0">One section per line, e.g. "COE 20". Add "(not counted)" to leave a section out of the total. Split a section like "Summary Writing: Content 8, Language 7". Changes here only affect this lesson. Change the usual paper in Reports › Marks setup.</p></details>${picBlock()}`:''}${d.comps.includes('Orals')?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer">Orals sections and marks for this lesson (tap to edit)</summary><textarea id="fbOralT" rows="3" style="margin-top:6px;font-size:14px">${esc(paperText('Orals',d,lv))}</textarea><p class="meta" style="margin:4px 0 0">Changes here only affect this lesson. Change the usual sections in Reports › Marks and mocks setup.</p></details>`:''}<label class="chk" style="margin:12px 0 10px"><input type="checkbox" id="fbNoHw" ${d.noHw?'checked':''}> No homework this lesson</label>${d.noHw?'':`<div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">${loopHwUI(d)}`}`;
   h+=r.inc.map(s=>`<div class="fs" data-s="${esc(s)}">${stuCard(s)}</div>`).join('');
   h+=r.out.map(s=>`<div class="fs ab"><div class="nm"><b>${esc(s)}</b><span class="meta">absent</span></div></div>`).join('');
   el.innerHTML=h;
@@ -770,7 +785,7 @@ function redrawCard(s){const el=[...document.querySelectorAll('#fbBody .fs[data-
 function setSaved(on){for(const s of fbPend)if(on){const el=[...document.querySelectorAll('#fbBody .fs[data-s]')].find(x=>x.dataset.s===s);const v=el?.querySelector('.fsv');if(v){v.className='fsv';v.textContent=filled(fbDraft.e[s])?'✓ saved':''}}if(on)fbPend.clear()}
 function fbSave(s){if(s)fbPend.add(s);clearTimeout(fbTimer);fbTimer=setTimeout(fbFlush,600)}
 async function fbFlush(){clearTimeout(fbTimer);if(!fbSel||!fbDraft||!db)return;const sel=fbSel,d={...fbDraft,at:Date.now()};
-  try{await db.doc('feedback/'+fbId(sel.cid,sel.ds)).set(d);if(fbSel===sel)setSaved(true)}catch(err){toast('Could not save: '+(err.code||err))}}
+  try{await db.doc('feedback/'+fbId(sel.cid,sel.ds)).set(d);if(fbSel===sel)setSaved(true);if(d.loop&&d.loop.on)loopHwSave(d)}catch(err){toast('Could not save: '+(err.code||err))}}
 // Mock score photos -> Claude (via Student SPRs folder) -> import
 function picBlock(){const P=fbDraft.pics||[],w=P.filter(x=>!x.sent).length;
   return `<div class="fh">Photos of the scores</div><div class="pic"><button class="btn" data-fa="picadd" type="button">📷 Add photo of scores</button><input type="file" id="fbPic" accept="image/*" multiple hidden>
@@ -920,8 +935,8 @@ function renderStu(){const s=rpStu.s,lid=rpStu.lid,lv=lvlOf(lid),p=rpPeriod(),st
      <div class="meta">${l.e.mock&&l.comps.includes('Mocks')?(()=>{const sc=mockScore(parseMock(mockText({mockT:l.mockT},l.lv)),l.e.mock);return esc(l.mockName||'Mocks')+' '+sc.got+'/'+sc.max+' · '})():''}${l.noHw?'No homework · ':l.e.hw?'Homework: '+HW.find(x=>x[0]===l.e.hw)[1]+' · ':''}${Object.entries(l.e.sc||{}).map(([k,v])=>esc(k)+' '+v).join(' · ')}${Object.entries(l.e.mk||{}).map(([k,v])=>{const q=(l.e.mkp||{})[k];return ' · '+esc(k)+' marks '+v+'/'+(maxOf({max:l.max},l.lv,k)||'?')+(q?' (C '+(q.c??'–')+', L '+(q.l??'–')+')':'')}).join('')}${(l.e.tags||[]).length?' · '+esc(l.e.tags.join(', ')):''}</div>${l.e.note?`<div style="margin-top:4px">${esc(l.e.note)}</div>`:''}</div>`).join('')||'<div class="empty">No feedback in this period yet.</div>'}
    <div class="fh" style="margin-top:18px">Progress report</div></div>`;
   h+=paperHTML(s,st,lid,p,text).replace('<div class="po">',`<textarea id="rpText" rows="10">${esc(text)}</textarea><div class="wc noprint" id="rpWc">${wc(text)} words · ${saved?'your edited version (saved)':'draft from your lesson notes, edit freely'}</div><div class="po">`)+'</div>';
-  h+=`<div class="acts noprint" style="justify-content:stretch"><button class="btn" data-ra="redraft">↻ Redraft</button><button class="btn" data-ra="claude">Copy for Claude</button><button class="btn pri" data-ra="print">Print / save as PDF</button></div>`;
-  $('rpBody').innerHTML=h}
+  h+=`<div class="acts noprint" style="justify-content:stretch"><button class="btn" data-ra="redraft">↻ Redraft</button><button class="btn" data-ra="claude">Copy for Claude</button><button class="btn pri" data-ra="print">Print / save as PDF</button>${lok?`<button class="btn" data-ra="lsend">🔁 Send to ${esc(shortName(s).split(' ')[0])} on The Loop</button>`:''}</div>${lok?`<p class="meta noprint" id="rpLoopSt" style="text-align:right">${sidOf(lid,s)?'':'Add '+esc(s)+"'s student ID in Class lists to send this on The Loop."}</p>`:''}`;
+  $('rpBody').innerHTML=h;loopRepStatus(id)}
 function claudePrompt(s,st,lid,p){const L=lists[lid],{good,bad}=pick(st);
   let t=`Write a warm, encouraging progress report comment of about 130 words for ${s} (${L?L.name:''} English, ${lvlOf(lid)==='Pri'?'primary':'secondary'} level), covering ${fmtLong(p.from)} to ${fmtLong(p.to)}. Mention 2 things the student did well, the 2 most pressing things to improve on, and end with how the student can take action to improve. Use only the notes below.\n\n`;
   t+=`Component scores (1 Starting out, 2 Developing, 3 Proficient, 4 Advanced, 5 Outstanding; average over lessons): ${st.comp.map(c=>c.k+' '+c.avg.toFixed(1)+' ('+c.n+')').join('; ')||'none'}\nStrongest: ${good.map(g=>g.k).join(', ')||'-'}. Weakest: ${bad.map(g=>g.k).join(', ')||'-'}.\n`;
@@ -937,7 +952,9 @@ $('rpBody').addEventListener('click',async e=>{const tr=e.target.closest('tr[dat
   const p=rpPeriod(),st=stats(rpStu.s,p.from,p.to),id=repId(rpStu.s,p);
   if(a==='redraft'){if(reps[id]&&!confirm('Replace your edited comment with a fresh draft?'))return;rpSeed++;if(reps[id]){delete reps[id];try{await db.doc('reports/'+id).delete()}catch(err){}}return renderStu()}
   if(a==='claude'){const t=claudePrompt(rpStu.s,st,rpStu.lid,p);try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into a chat with Claude.')}catch(err){const ta=$('rpText');ta.value=t;ta.select();toast('Copy failed, so the prompt is in the box: copy it from there.')}return}
-  if(a==='print'){document.body.classList.remove('pall');print()}});
+  if(a==='print'){document.body.classList.remove('pall');print()}
+  if(a==='lsend'){const t=$('rpText').value;return loopSendReport(rpStu.s,rpStu.lid,p,paperHTML(rpStu.s,st,rpStu.lid,p,t),id)}
+  if(a==='lunsend')return loopUnsend(id)});
 let rpT=null;
 $('rpBody').addEventListener('input',e=>{if(e.target.id!=='rpText')return;const t=e.target.value,p=rpPeriod(),id=repId(rpStu.s,p);$('rpWc').textContent=wc(t)+' words · saving…';e.target.parentNode.querySelector('.po').textContent=t;
   clearTimeout(rpT);rpT=setTimeout(async()=>{reps[id]={text:t,student:rpStu.s,from:p.from,to:p.to,at:Date.now()};try{await db.doc('reports/'+id).set(reps[id]);if($('rpWc'))$('rpWc').textContent=wc(t)+' words · your edited version (saved)'}catch(err){toast('Could not save: '+(err.code||err))}},700)});
@@ -1022,6 +1039,157 @@ render();
 setInterval(()=>{render();autoMark()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();autoMark()}});
 
+const LOOP_RULES="    // ---- The Loop (student announcements) ----\n    function loopOwner() { return request.auth != null && request.auth.uid == '__UID__'; }\n    function loopStudent(sid) { return exists(/databases/$(database)/documents/loopStu/$(sid)); }\n    match /loopCfg/{id} { allow read: if true; allow write: if loopOwner(); }\n    match /loopPosts/{id} { allow read: if true; allow write: if loopOwner(); }\n    match /loopStu/{sid} { allow get: if true; allow list, write: if loopOwner(); }\n    match /loopMsg/{sid}/loopm/{mid} {\n      allow read: if loopOwner() || loopStudent(sid);\n      allow create: if loopOwner() || (loopStudent(sid) && request.resource.data.from == 's' && request.resource.data.seen == false);\n      allow update, delete: if loopOwner();\n    }\n    match /{path=**}/loopm/{mid} { allow read: if loopOwner(); }\n    match /loopSubs/{sid}/loopd/{did} {\n      allow create, update: if loopOwner() || (loopStudent(sid) && request.resource.data.sid == sid);\n      allow read, delete: if loopOwner();\n    }\n    match /{path=**}/loopd/{did} { allow read: if loopOwner(); }\n    match /loopFiles/{fid} {\n      allow get: if fid.size() >= 20;\n      allow create: if fid.size() >= 20 && request.resource.data.n <= 40;\n      allow update, delete: if loopOwner();\n      match /c/{n} {\n        allow get: if fid.size() >= 20;\n        allow create: if fid.size() >= 20 && request.resource.data.d is string && request.resource.data.d.size() < 1000000;\n        allow update, delete: if loopOwner();\n      }\n    }\n    match /loopRep/{rid} {\n      allow get: if loopOwner() || (resource.data.exp > request.time);\n      allow update: if loopOwner() || (resource.data.exp > request.time && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['opened']));\n      allow list, create, delete: if loopOwner();\n    }\n    match /loopOut/{sec}/{kind}/{id} {\n      allow create: if loopOwner() || (sec.size() >= 32 && kind in ['dead', 'hb']);\n      allow read, update, delete: if loopOwner() || sec.size() >= 32;\n    }\n    // ---- end of The Loop ----\n";
+// ---- The Loop (teacher side: Loop tab, student IDs, homework posts, report sending) ----
+const LOOP_URL='https://chalklinesg.github.io/PlannerMark/loop/';
+const GH_SECRET_URL='https://github.com/ChalklineSG/PlannerMark/settings/secrets/actions/new';
+const RULES_URL='https://console.firebase.google.com/project/my-planner-86499/firestore/databases/-default-/rules';
+var lfs=null,luid=null,lset={},lcfg=null,lok=null,lposts={},lmsgs=[],lsubs=[],lstu={},lhb=null,lsel=null,lfiles=[],ledit=null,lpostLid='all',lpin=false,lunsub=[],lsyncT=null,lbusy=false;
+const shortName=s=>{const w=String(s).trim().split(/\s+/);return w.length>1?w[0]+' '+w[w.length-1][0].toUpperCase()+'.':w[0]};
+const teacherName=()=>lset.teacher||'Mr Loy';
+function loopIds(){const m={};for(const[lid,L]of Object.entries(lists))for(const[s,id]of Object.entries(L.ids||{})){const sid=LOOP.normId(id);if(sid&&L.students.includes(s))m[sid]={s,lid}}return m}
+const sidOf=(lid,s)=>{const v=((lists[lid]||{}).ids||{})[s];return v?LOOP.normId(v):''};
+function loopStart(fs,uid){lfs=fs;luid=uid;for(const f of lunsub)f();lunsub=[];lok=null;lposts={};lmsgs=[];lsubs=[];lstu={};lhb=null;
+  lunsub.push(db.doc('settings/loop').onSnapshot(d=>{lset=d.data()||{};loopHb();renderLoop()},()=>{}));
+  fs.doc('loopCfg/main').get().then(d=>{lcfg=d.exists?d.data():{};lok=true;loopListen();renderLoop()}).catch(e=>{lok=e.code==='permission-denied'?false:null;renderLoop()})}
+function loopListen(){
+  lunsub.push(lfs.collection('loopPosts').onSnapshot(s=>{lposts={};for(const d of s.docs)lposts[d.id]=d.data();renderLoop()},()=>{}));
+  lunsub.push(lfs.collectionGroup('loopm').onSnapshot(s=>{lmsgs=s.docs.map(d=>({id:d.id,sid:d.ref.parent.parent.id,ref:d.ref,...d.data()}));loopBadge();renderLoop()},e=>console.warn('loopm',e)));
+  lunsub.push(lfs.collectionGroup('loopd').onSnapshot(s=>{lsubs=s.docs.map(d=>({id:d.id,ref:d.ref,...d.data()}));renderLoop()},()=>{}));
+  lunsub.push(lfs.collection('loopStu').onSnapshot(s=>{lstu={};for(const d of s.docs)lstu[d.id]=d.data();loopSyncSoon()},()=>{}));
+  loopHb();loopClean()}
+async function loopHb(){if(!lok||!lset.out)return;try{const d=await lfs.doc('loopOut/'+lset.out+'/hb/last').get();lhb=d.exists?d.data():null;renderLoop()}catch(e){}}
+async function loopClean(){if(!lset.out)return;try{const s=await lfs.collection('loopOut/'+lset.out+'/dead').get();for(const d of s.docs){const x=d.data();if(x.sid&&x.id)await lfs.doc('loopSubs/'+x.sid+'/loopd/'+x.id).delete().catch(()=>{});await d.ref.delete()}}catch(e){}}
+function loopBadge(){const n=lmsgs.filter(m=>m.from==='s'&&!m.seen).length,b=document.querySelector('nav button[data-v=loop]');if(b)b.innerHTML='Loop'+(n?` <span class="lbadge">${n}</span>`:'')}
+// keep each student's public record (first name + initial, class, homework ticks) in step with the planner
+function loopSyncSoon(){clearTimeout(lsyncT);lsyncT=setTimeout(loopSync,2500)}
+function hwFor(lid,s){return Object.values(fb).filter(d=>d.list===lid&&!d.noHw&&d.ds&&((d.hwTask||'').trim()||((d.e||{})[s]||{}).hw)).sort((a,b)=>b.ds.localeCompare(a.ds)).slice(0,12)
+  .map(d=>({t:(d.hwTask||'').trim()||'Homework',ds:d.ds,st:((d.e||{})[s]||{}).hw||''}))}
+async function loopSync(){if(!lok||!lfs||!loadedF||lbusy)return;lbusy=true;try{const want=loopIds();
+  for(const[sid,{s,lid}]of Object.entries(want)){const v={n:shortName(s),lid,cname:lists[lid].name,hw:hwFor(lid,s)},o=lstu[sid];
+    if(!o||JSON.stringify({n:o.n,lid:o.lid,cname:o.cname,hw:o.hw})!==JSON.stringify(v)){await lfs.doc('loopStu/'+sid).set({...v,at:Date.now()});lstu[sid]={...v}}}
+  for(const sid of Object.keys(lstu))if(!want[sid]){await lfs.doc('loopStu/'+sid).delete();delete lstu[sid]}}catch(e){console.warn('loop sync',e)}lbusy=false}
+// push notifications go into an outbox that the GitHub sender empties every few minutes
+async function loopPush(sids,title,body,tab){if(!lset.out||!lfs)return 0;const set=new Set(sids),subs=lsubs.filter(x=>set.has(x.sid)).map(x=>({sid:x.sid,id:x.id,sub:x.sub}));if(!subs.length)return 0;
+  try{await lfs.collection('loopOut/'+lset.out+'/q').add({subs,title,body:String(body||'').slice(0,180),tab:tab||'',at:Date.now()});return subs.length}catch(e){toast('Could not queue the notification: '+(e.code||e));return 0}}
+const sidsOfList=lid=>Object.entries(loopIds()).filter(([,v])=>lid==='all'||v.lid===lid).map(([k])=>k);
+// homework from a Feedback lesson
+function loopHwUI(d){if(!lok)return'';const L=d.loop||{},due=L.due||ymd(addD(parse(d.ds),7));
+  return `<div class="lhw"><label class="chk"><input type="checkbox" id="fbLoop" ${L.on?'checked':''}> Post to The Loop</label><label class="ldue">Due<input type="date" id="fbLoopDue" value="${due}"></label>${L.on?`<span class="meta">✓ On The Loop for ${esc((lists[d.list]||{}).name||'this class')}</span>`:''}</div>`}
+async function loopHwSave(d){if(!lok||!lfs)return;const id='hw_'+fbId(d.cid,d.ds),ex=lposts[id];
+  if(d.loop&&d.loop.on&&(d.hwTask||'').trim()){const p={kind:'hw',title:d.hwTask.trim(),body:'',lid:d.list,cname:(lists[d.list]||{}).name||d.cname||'',due:d.loop.due||'',src:fbId(d.cid,d.ds),at:ex?ex.at:Date.now(),upd:Date.now()};
+    if(!ex||ex.title!==p.title||ex.due!==p.due||ex.lid!==p.lid)await lfs.doc('loopPosts/'+id).set(p).catch(e=>toast('Could not post to The Loop: '+(e.code||e)))}
+  else if(ex)await lfs.doc('loopPosts/'+id).delete().catch(()=>{})}
+document.addEventListener('change',async e=>{if(!fbDraft)return;
+  if(e.target.id==='fbLoop'){if(e.target.checked&&!(fbDraft.hwTask||'').trim()){e.target.checked=false;toast('Type the homework first, then tick Post to The Loop.');return}
+    fbDraft.loop={on:e.target.checked,due:$('fbLoopDue').value};await fbFlush();await loopHwSave(fbDraft);
+    if(e.target.checked){const n=await loopPush(sidsOfList(fbDraft.list),'Homework for '+fbDraft.cname,fbDraft.hwTask.trim()+(fbDraft.loop.due?' (due '+fmtD(fbDraft.loop.due)+')':''),'hw');toast('Posted to The Loop'+(n?' · '+n+' phone'+(n>1?'s':'')+' will be notified':''))}else toast('Taken off The Loop');renderFb(true)}
+  if(e.target.id==='fbLoopDue'){fbDraft.loop={...(fbDraft.loop||{}),due:e.target.value};fbSave();if(fbDraft.loop.on)loopHwSave(fbDraft)}});
+// progress report sending
+async function loopSendReport(s,lid,p,html,id){const sid=sidOf(lid,s);if(!sid){toast('Add '+s+"'s student ID in Class lists first.");return}
+  if(!confirm('Send this report to '+s+' on The Loop?\n\nIt goes only to their private Messages (and any parent phone using the same ID), and stops opening after 30 days.'))return;
+  const rid=LOOP.rnd(24),now=Date.now(),exp=now+30*864e5,title='Progress report · '+fmtLong(p.from)+' to '+fmtLong(p.to);
+  try{await lfs.doc('loopRep/'+rid).set({html,title,sid,at:now,exp:firebase.firestore.Timestamp.fromMillis(exp)});
+    const m=await lfs.collection('loopMsg/'+sid+'/loopm').add({from:'t',kind:'report',rid,title,text:'Here is your progress report. Have a read and keep up the effort!',at:now,exp,seen:true});
+    reps[id]={...(reps[id]||{text:$('rpText')?$('rpText').value:'',student:s,from:p.from,to:p.to,at:now}),loop:{rid,sid,mid:m.id,at:now,exp}};await db.doc('reports/'+id).set(reps[id]);
+    const n=await loopPush([sid],teacherName()+' sent your progress report',title,'msg');toast('Sent to '+s+(n?' · their phone will be notified':''))}catch(e){toast('Could not send: '+(e.code||e))}}
+async function loopUnsend(id){const L=(reps[id]||{}).loop;if(!L||!confirm('Unsend this report? It disappears from the student\'s Messages.'))return;
+  try{await lfs.doc('loopRep/'+L.rid).delete().catch(()=>{});await lfs.doc('loopMsg/'+L.sid+'/loopm/'+L.mid).delete().catch(()=>{});const r={...reps[id]};delete r.loop;reps[id]=r;await db.doc('reports/'+id).set(r);toast('Report unsent')}catch(e){toast('Could not unsend: '+(e.code||e))}}
+async function loopRepStatus(id){const L=(reps[id]||{}).loop,el=$('rpLoopSt');if(!L||!el)return;let o='';try{const d=await lfs.doc('loopRep/'+L.rid).get();o=d.exists&&d.data().opened?'opened '+fmtD(ymd(new Date(d.data().opened))):'not opened yet'}catch(e){}
+  el.innerHTML=`Sent on The Loop ${fmtD(ymd(new Date(L.at)))} · ${o||'…'}${L.exp<Date.now()?' · expired':''} · <a href="#" data-ra="lunsend">Unsend</a>`}
+// ---- Loop tab ----
+const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+function rulesText(){return LOOP_RULES.replace('__UID__',luid||'YOUR-UID')}
+function loopSetup(){const ids=loopIds(),tot=Object.values(lists).reduce((a,L)=>a+L.students.length,0),nid=Object.keys(ids).length,hbOk=lhb&&Date.now()-lhb.at<36e5;
+  const step=(ok,h,b)=>`<div class="lst${ok?' ok':''}"><b>${ok?'✓':'○'} ${h}</b>${ok&&!b?'':`<div>${b}</div>`}</div>`;
+  return `<div class="card lsetup"><div class="bar" style="margin-bottom:6px"><h2>Set up The Loop</h2>${lok&&lset.pub&&hbOk&&nid?'<button class="btn" data-la="hidesetup">Hide</button>':''}</div>
+   ${step(lok===true,'1. Let The Loop use your database',lok===true?'':`Open your <a href="${RULES_URL}" target="_blank" rel="noopener">Firestore rules</a>. Paste the copied lines on a new line straight after <code>match /databases/{database}/documents {</code>, then tap <b>Publish</b>.<div class="acts" style="justify-content:flex-start"><button class="btn pri" data-la="rules">Copy rules</button><button class="btn" data-la="recheck">Check again</button></div>${lok===null?'<p class="meta">Could not check (offline?).</p>':''}`)}
+   ${step(!!lset.pub&&hbOk,'2. Turn on phone notifications',!lok?'Do step 1 first.':!lset.pub?`<button class="btn pri" data-la="keys">Create notification keys</button>`:hbOk?`Sender checked ${ago(lhb.at)}.`:`Add one secret to GitHub so the sender can send notifications:<ol><li>Tap <b>Copy secret</b>.</li><li>Open <a href="${GH_SECRET_URL}" target="_blank" rel="noopener">GitHub › New secret</a> (signed in as ChalklineSG).</li><li>Name: <code>LOOP_SENDER</code>. Paste into Secret. Tap <b>Add secret</b>.</li></ol><div class="acts" style="justify-content:flex-start"><button class="btn pri" data-la="secret">Copy secret</button><button class="btn" data-la="recheck">Check again</button></div><p class="meta">The sender runs every 5 minutes, so it can take up to 10 minutes to show as working. ${lhb?'Last check '+ago(lhb.at)+'.':'Not seen yet.'}</p>`)}
+   ${step(nid>0,'3. Add student IDs',`${nid} of ${tot} students have an ID. Open <a href="#" data-la="lists">Class lists</a>, pick a class and type each student's ID.`)}
+   <div class="lst ok"><b>Your name on The Loop</b><div style="display:flex;gap:6px;margin-top:4px"><input id="lTeach" value="${esc(teacherName())}" style="max-width:220px"><button class="btn" data-la="teach">Save</button></div></div></div>`}
+function renderLoop(){if(view!=='loop')return;const el=$('loopView');
+  if(!lfs){el.innerHTML='<div class="empty">Sign in to use The Loop.</div>';return}
+  const showSetup=!lset.setupHidden||lok!==true;let h=`<div class="bar"><h2>The Loop</h2><button class="btn" data-la="copylink">Copy Loop link</button>${lset.setupHidden&&lok?'<button class="btn" data-la="showsetup">Setup</button>':''}</div>`;
+  if(showSetup)h+=loopSetup();
+  if(lok!==true){el.innerHTML=h;return}
+  const ids=loopIds(),unseen=lmsgs.filter(m=>m.from==='s'&&!m.seen).length;
+  h+=`<div class="lw2"><div>${loopForm()}${loopLive()}</div><div>${lsel?loopConvo(lsel):loopInbox(ids,unseen)}</div></div>`;
+  const keepFocus=document.activeElement&&el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);if(keepFocus)return; // don't wipe what you are typing
+  el.innerHTML=h;loopThumbs()}
+function loopForm(){const p=ledit?lposts[ledit]:null,chips=[['all','All classes'],...Object.entries(lists).sort((a,b)=>(a[1].order??0)-(b[1].order??0)).map(([k,L])=>[k,L.name])];
+  return `<div class="card lcard"><div class="fh" style="margin-top:0">${p?'Edit announcement':'Post an announcement'}</div>
+  <label>Title<input id="lTitle" value="${esc(p?p.title:'')}" placeholder="e.g. No lessons on 17 Feb (CNY)"></label>
+  <label>Message<textarea id="lBody" rows="4" placeholder="Type your announcement…">${esc(p?p.body:'')}</textarea></label>
+  <div class="fh">Who sees it</div><div class="fcs" id="lWho">${chips.map(([k,n])=>`<button class="fc" data-lw="${esc(k)}" aria-pressed="${lpostLid===k}">${esc(n)}</button>`).join('')}</div>
+  <label style="margin-top:10px">Link (optional)<input id="lLink" value="${esc(p?p.link||'':'')}" placeholder="https://…" inputmode="url"></label>
+  <div class="fcs" style="margin-top:10px"><button class="fc" data-la="addfile">📎 Add file</button><button class="fc" data-la="pin" aria-pressed="${lpin}">📌 Pin to top</button><input type="file" id="lFile" multiple hidden></div>
+  <div class="fcs" id="lFiles" style="margin-top:6px">${[...(p?p.files||[]:[]).map((f,i)=>`<span class="lchip">${LOOP.icon(f)} ${esc(f.name)} <button data-la="rmold" data-i="${i}" aria-label="Remove">✕</button></span>`),...lfiles.map((f,i)=>`<span class="lchip">${LOOP.icon(f)} ${esc(f.name)} <button data-la="rmnew" data-i="${i}" aria-label="Remove">✕</button></span>`)].join('')}</div>
+  <div class="acts">${p?'<button class="btn" data-la="canceledit">Cancel</button>':''}<button class="btn pri" data-la="post" id="lPost">${p?'Save changes':'Post + notify phones'}</button></div></div>`}
+function loopLive(){const L=Object.entries(lposts).sort((a,b)=>(b[1].pin?1:0)-(a[1].pin?1:0)||(b[1].upd||b[1].at)-(a[1].upd||a[1].at)),subsN=lsubs.length;
+  return `<div class="fh">Live on The Loop</div>${L.length?L.map(([id,p])=>`<div class="lrow"><span>${p.kind==='hw'?'📝':p.pin?'📌':'📣'} <b>${esc(p.title)}</b><small>${p.lid==='all'?'All classes':esc(p.cname||'')}${p.kind==='hw'?' · homework'+(p.due?' due '+fmtD(p.due):'')+' · from Feedback':''} · ${fmtD(ymd(new Date(p.upd||p.at)))}</small></span>${p.kind==='hw'?'':`<button class="btn" data-la="edit" data-id="${esc(id)}">Edit</button>`}<button class="btn ghost" data-la="del" data-id="${esc(id)}">Delete</button></div>`).join(''):'<div class="empty">Nothing posted yet.</div>'}
+  <p class="meta">🔔 Phones signed up for notifications: <b>${subsN}</b>${subsN?' · '+Object.entries(lists).map(([k,L])=>{const n=lsubs.filter(x=>(loopIds()[x.sid]||{}).lid===k).length;return n?esc(L.name)+': '+n:''}).filter(Boolean).join(' · '):''}</p>`}
+function loopInbox(ids,unseen){const by={};for(const m of lmsgs)(by[m.sid]=by[m.sid]||[]).push(m);
+  const rows=Object.entries(by).map(([sid,L])=>{L.sort((a,b)=>a.at-b.at);const last=L[L.length-1],un=L.filter(m=>m.from==='s'&&!m.seen).length,who=ids[sid];return{sid,L,last,un,name:who?who.s:(last.n||sid),cls:who?lists[who.lid].name:''}}).sort((a,b)=>b.last.at-a.last.at);
+  return `<div class="fh" style="margin-top:0">Inbox ${unseen?`<span class="lbadge">${unseen} new</span>`:''}</div>${rows.length?rows.map(r=>`<button class="fl" data-la="open" data-sid="${esc(r.sid)}">${r.un?`<span class="pr">${r.un} new</span>`:''}<b>${esc(r.name)}</b><small>${esc(r.cls)}${r.last.from==='t'?' · You: ':' · '+(r.last.who==='Parent'?'Parent · ':'')+esc(r.last.type||'')+': '}${r.last.kind==='report'?'📄 Progress report':esc((r.last.text||'').slice(0,80))||((r.last.files||[]).length?'📎 '+r.last.files.length+' file'+(r.last.files.length>1?'s':''):'')} · ${fmtD(ymd(new Date(r.last.at)))}</small></button>`).join(''):'<div class="empty">No messages from students yet. School papers, questions and pictures they send show up here.</div>'}`}
+function loopConvo(sid){const ids=loopIds(),who=ids[sid],L=lmsgs.filter(m=>m.sid===sid).sort((a,b)=>a.at-b.at),name=who?who.s:sid;
+  return `<div class="bar"><button class="btn" data-la="back">‹ Inbox</button><h2 style="margin-left:6px;font-size:18px">${esc(name)}</h2></div><p class="meta" style="margin-top:-8px">${who?esc(lists[who.lid].name)+' · ':''}Student ID ${esc(sid)}</p>
+  ${L.map(m=>`<div class="lmsg ${m.from==='t'?'t':''}"><div class="meta">${m.from==='t'?'You':m.who==='Parent'?'Parent':esc(shortName(name))}${m.type&&m.from==='s'?' · '+esc(m.type):''} · ${fmtD(ymd(new Date(m.at)))} ${new Date(m.at).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit'})}<button class="lx" data-la="delmsg" data-id="${esc(m.id)}" aria-label="Delete message">✕</button></div>
+   ${m.kind==='report'?`<b>📄 ${esc(m.title||'Progress report')}</b>`:''}${m.text?`<div class="lmt">${esc(m.text)}</div>`:''}${(m.files||[]).length?`<div class="lth">${m.files.map(f=>/^image\//.test(f.type)?`<img data-lf="${esc(m.id)}" data-fid="${esc(f.fid)}" alt="${esc(f.name)}">`:`<button class="lchip" data-lf="${esc(m.id)}" data-fid="${esc(f.fid)}">${LOOP.icon(f)} ${esc(f.name)}</button>`).join('')}</div>`:''}</div>`).join('')}
+  <div class="card lcard" style="margin-top:10px"><textarea id="lReply" rows="3" placeholder="Write a reply only ${esc(shortName(name))} sees…"></textarea>
+  <div class="fcs" id="lRFiles" style="margin-top:6px">${lfiles.map((f,i)=>`<span class="lchip">${LOOP.icon(f)} ${esc(f.name)} <button data-la="rmnew" data-i="${i}">✕</button></span>`).join('')}</div>
+  <div class="acts"><button class="btn" data-la="addfile">📎 Attach</button><input type="file" id="lFile" multiple hidden><button class="btn pri" data-la="reply" data-sid="${esc(sid)}">Send reply</button></div></div>`}
+async function loopThumbs(){for(const img of document.querySelectorAll('#loopView img[data-fid]')){const m=lmsgs.find(x=>x.id===img.dataset.lf),f=m&&(m.files||[]).find(f=>f.fid===img.dataset.fid);if(f)try{img.src=URL.createObjectURL(await LOOP.fetchFile(lfs,f))}catch(e){}}}
+async function loopOpenFile(f){toast('Opening…');try{const b=await LOOP.fetchFile(lfs,f),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;if(!/^image\/|pdf/.test(f.type))a.download=f.name;a.target='_blank';document.body.append(a);a.click();a.remove()}catch(e){toast(e.message||'Could not open')}}
+async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){prompt('Copy this:',t)}}
+function b64u(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function loopKeys(){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const pub=b64u(await crypto.subtle.exportKey('raw',k.publicKey)),priv=(await crypto.subtle.exportKey('jwk',k.privateKey)).d,out=LOOP.rnd(32);
+  await db.doc('settings/loop').set({pub,priv,out},{merge:true});await lfs.doc('loopCfg/main').set({vapid:pub,teacher:teacherName()},{merge:true});toast('Keys made. Now copy the secret to GitHub.')}
+$('loopView').addEventListener('click',async e=>{const b=e.target.closest('[data-la],[data-lw],[data-lf]');if(!b)return;e.preventDefault();
+  if(b.dataset.lw!==undefined){lpostLid=b.dataset.lw;for(const x of document.querySelectorAll('#lWho .fc'))x.setAttribute('aria-pressed',x===b);return}
+  if(b.dataset.lf!==undefined&&!b.dataset.la){const m=lmsgs.find(x=>x.id===b.dataset.lf),f=m&&(m.files||[]).find(f=>f.fid===b.dataset.fid);if(f)loopOpenFile(f);return}
+  const a=b.dataset.la;
+  if(a==='rules')return copyText(rulesText(),'Rules copied. Paste them into Firestore rules, then Publish.');
+  if(a==='recheck'){lunsub.forEach(f=>f());return loopStart(lfs,luid)}
+  if(a==='keys'){b.disabled=true;try{await loopKeys()}catch(err){toast('Could not make keys: '+(err.code||err.message||err))}return}
+  if(a==='secret')return copyText(JSON.stringify({pub:lset.pub,priv:lset.priv,out:lset.out}),'Secret copied. Paste it into GitHub as LOOP_SENDER.');
+  if(a==='lists'){show('lists');return}
+  if(a==='teach'){const v=$('lTeach').value.trim()||'Mr Loy';await db.doc('settings/loop').set({teacher:v},{merge:true});await lfs.doc('loopCfg/main').set({teacher:v},{merge:true}).catch(()=>{});toast('Saved');return}
+  if(a==='hidesetup'||a==='showsetup'){await db.doc('settings/loop').set({setupHidden:a==='hidesetup'},{merge:true});return}
+  if(a==='copylink')return copyText(LOOP_URL,'Link copied: '+LOOP_URL);
+  if(a==='addfile'){const i=$('lFile');i.onchange=()=>{lfiles.push(...i.files);i.value='';loopKeep(()=>renderLoop())};i.click();return}
+  if(a==='rmnew'){lfiles.splice(+b.dataset.i,1);loopKeep(()=>renderLoop());return}
+  if(a==='rmold'){const p=lposts[ledit];if(p){p.files=[...(p.files||[])];p._rm=[...(p._rm||[]),...p.files.splice(+b.dataset.i,1)]}loopKeep(()=>renderLoop());return}
+  if(a==='pin'){lpin=!lpin;b.setAttribute('aria-pressed',lpin);return}
+  if(a==='edit'){const p=lposts[b.dataset.id];ledit=b.dataset.id;lpostLid=p.lid;lpin=!!p.pin;lfiles=[];renderLoop();scrollTo(0,0);return}
+  if(a==='canceledit'){ledit=null;lfiles=[];lpin=false;lpostLid='all';renderLoop();return}
+  if(a==='del'){const p=lposts[b.dataset.id];if(!confirm('Delete "'+p.title+'" from The Loop?'))return;await lfs.doc('loopPosts/'+b.dataset.id).delete();for(const f of p.files||[])LOOP.delFile(lfs,f);
+    if(p.kind==='hw'&&p.src&&fb[p.src]){await db.doc('feedback/'+p.src).set({loop:{...(fb[p.src].loop||{}),on:false}},{merge:true}).catch(()=>{})}toast('Deleted');return}
+  if(a==='post')return loopPost(b);
+  if(a==='open'){lsel=b.dataset.sid;lfiles=[];renderLoop();scrollTo(0,0);for(const m of lmsgs)if(m.sid===lsel&&m.from==='s'&&!m.seen)m.ref.update({seen:true}).catch(()=>{});return}
+  if(a==='back'){lsel=null;lfiles=[];renderLoop();return}
+  if(a==='delmsg'){const m=lmsgs.find(x=>x.id===b.dataset.id);if(!m||!confirm('Delete this message for you and the student?'))return;await m.ref.delete();for(const f of m.files||[])LOOP.delFile(lfs,f);if(m.rid)lfs.doc('loopRep/'+m.rid).delete().catch(()=>{});return}
+  if(a==='reply')return loopReply(b)});
+function loopKeep(f){const v={t:$('lTitle')&&$('lTitle').value,b:$('lBody')&&$('lBody').value,l:$('lLink')&&$('lLink').value,r:$('lReply')&&$('lReply').value};if(document.activeElement)document.activeElement.blur();f();
+  if($('lTitle')&&v.t!=null)$('lTitle').value=v.t;if($('lBody')&&v.b!=null)$('lBody').value=v.b;if($('lLink')&&v.l!=null)$('lLink').value=v.l;if($('lReply')&&v.r!=null)$('lReply').value=v.r}
+async function loopUp(btn){const out=[];for(let i=0;i<lfiles.length;i++){btn.textContent='Uploading '+(i+1)+' of '+lfiles.length+'…';out.push(await LOOP.upload(lfs,lfiles[i]))}return out}
+async function loopPost(btn){const title=$('lTitle').value.trim(),body=$('lBody').value.trim();let link=$('lLink').value.trim();if(!title){toast('Give the announcement a title.');return}
+  if(link&&!/^https?:\/\//i.test(link))link='https://'+link;const lid=lpostLid,cname=lid==='all'?'':(lists[lid]||{}).name||'';btn.disabled=true;
+  try{const up=await loopUp(btn);
+    if(ledit){const p=lposts[ledit];const keep={...p};delete keep._rm;await lfs.doc('loopPosts/'+ledit).set({...keep,title,body,link,lid,cname,pin:lpin,files:[...(p.files||[]),...up],upd:Date.now()});for(const f of p._rm||[])LOOP.delFile(lfs,f);delete p._rm;toast('Saved')}
+    else{await lfs.collection('loopPosts').add({kind:'news',title,body,link,lid,cname,pin:lpin,files:up,at:Date.now(),upd:Date.now()});
+      const n=await loopPush(sidsOfList(lid),(lid==='all'?'':cname+': ')+title,body,'news');toast('Posted'+(n?' · '+n+' phone'+(n>1?'s':'')+' will be notified':''))}
+    ledit=null;lfiles=[];lpin=false;lpostLid='all';if(document.activeElement)document.activeElement.blur();renderLoop()}catch(e){toast('Could not post: '+(e.message||e.code||e));btn.disabled=false;btn.textContent='Try again'}}
+async function loopReply(btn){const sid=btn.dataset.sid,text=$('lReply').value.trim();if(!text&&!lfiles.length){toast('Write a reply first.');return}btn.disabled=true;
+  try{const up=await loopUp(btn);await lfs.collection('loopMsg/'+sid+'/loopm').add({from:'t',text,files:up,at:Date.now(),seen:true});lfiles=[];
+    const n=await loopPush([sid],teacherName()+' replied to you',text||'Sent you a file','msg');if(document.activeElement)document.activeElement.blur();toast('Reply sent'+(n?' · their phone will be notified':''));renderLoop()}catch(e){toast('Could not send: '+(e.message||e.code||e));btn.disabled=false;btn.textContent='Send reply'}}
+// student IDs in Class lists
+function idsUI(){const k=editL,L=k?lists[k]:null;if(!L||!L.students.length)return'<p class="meta">Save the class list first, then add each student\'s ID here.</p>';const all=loopIds();
+  return L.students.map(s=>{const v=(L.ids||{})[s]||'',sid=LOOP.normId(v),dup=sid&&all[sid]&&(all[sid].s!==s||all[sid].lid!==k);return `<label class="idr"><span>${esc(s)}</span><input data-sid="${esc(s)}" value="${esc(v)}" placeholder="Student ID" autocomplete="off">${dup?'<small class="late">Same ID as '+esc(all[sid].s)+'</small>':''}</label>`}).join('')}
+async function saveIds(){if(!editL||!db)return;const ids={};for(const i of document.querySelectorAll('#lsIds input[data-sid]')){const v=i.value.trim();if(v)ids[i.dataset.sid]=v}
+  try{await db.doc('lists/'+editL).update({ids});lists[editL].ids=ids;$('lsIds').innerHTML=idsUI();toast('Student IDs saved')}catch(err){toast('Could not save: '+(err.code||err))}}
+
+$('lsIdSave').onclick=saveIds;
 // ---- Firebase sync ----
 function startSync(fs,uid){
   const base='users/'+uid+'/';
@@ -1033,8 +1201,8 @@ function startSync(fs,uid){
   unsub.push(db.collection('classes').onSnapshot(opts,s=>{classes={};for(const d of s.docs)classes[d.id]=d.data();loadedC=true;if(!s.metadata.fromCache)firm.c=true;
     if(s.metadata.hasPendingWrites)setSync('Saving…');else done();renderToday();renderWeek();renderFb();if(firm.c&&firm.t)autoMark()},
     e=>{clearTimeout(timer);setSync('Not syncing: '+e.code)}));
-  unsub.push(db.collection('lists').onSnapshot(opts,s=>{lists={};for(const d of s.docs){const v=d.data();lists[d.id]={...v,students:v.students||[]}}renderLists();renderToday();renderWeek();renderFb();renderRp()},()=>{}));
-  unsub.push(db.collection('feedback').onSnapshot(s=>{fb={};for(const d of s.docs)fb[d.id]=d.data();loadedF=true;renderFb();renderRp()},()=>{}));
+  unsub.push(db.collection('lists').onSnapshot(opts,s=>{lists={};for(const d of s.docs){const v=d.data();lists[d.id]={...v,students:v.students||[]}}renderLists();renderToday();renderWeek();renderFb();renderRp();renderLoop();loopSyncSoon()},()=>{}));
+  unsub.push(db.collection('feedback').onSnapshot(s=>{fb={};for(const d of s.docs)fb[d.id]=d.data();loadedF=true;renderFb();renderRp();loopSyncSoon()},()=>{}));
   unsub.push(db.collection('mocks').onSnapshot(s=>{mocks={};for(const d of s.docs)mocks[d.id]=d.data();renderRp()},()=>{}));
   unsub.push(db.collection('reports').onSnapshot(s=>{reps={};for(const d of s.docs)reps[d.id]=d.data();renderRp()},()=>{}));
   unsub.push(db.doc('settings/feedback').onSnapshot(d=>{fset={tags:[],...(d.data()||{})};if(fbSel)for(const el of document.querySelectorAll('#fbBody .fs[data-s]'))redrawCard(el.dataset.s);renderRp()},()=>{}));
@@ -1056,9 +1224,10 @@ let unsub=[],auth=null;
       else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')$('siErr').textContent='Sign-in failed: '+(e.message||e.code)}};
   auth.onAuthStateChanged(u=>{
     for(const f of unsub)f();unsub=[];classes={};todos={};fb={};mocks={};reps={};fset={tags:[]};fbSel=null;fbDraft=null;rpStu=null;loadedC=loadedT=false;db=null;
+    for(const f of lunsub)f();lunsub=[];lfs=null;lok=null;
     if(!u){$('signin').hidden=false;setSync('Signed out');render();return}
     $('signin').hidden=true;$('who').textContent='Signed in as '+(u.email||u.displayName||'you');
-    startSync(fs,u.uid);render();
+    startSync(fs,u.uid);loopStart(fs,u.uid);render();
   });
 })();
 $('menuB').onclick=()=>$('menuDlg').showModal();

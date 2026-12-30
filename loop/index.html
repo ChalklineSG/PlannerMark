@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Loop</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="The Loop">
+<meta name="theme-color" content="#1f4e79">
+<style>
+:root{--nv:#1f4e79;--nv2:#173c5e;--y:#ffc94d;--bg:#f3f6fa;--ink:#1d2433;--mute:#69728a;--line:#dde3ec;--card:#fff;--ok:#1d6b35;--okb:#dff3e4;--am:#8a5a00;--amb:#ffe8b3;--rd:#a12626;--rdb:#fde2e2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+header{background:var(--nv);color:#fff;position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+.hd{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:680px;margin:0 auto}
+.hd .logo{width:34px;height:34px;flex:none}.hd b{font-size:20px;display:block;line-height:1.1}.hd small{opacity:.8;font-size:13px}
+.hd .me{margin-left:auto;background:none;border:1px solid #ffffff55;color:#fff;border-radius:8px;padding:5px 10px;font-size:13px}
+nav{display:flex;max-width:680px;margin:0 auto}nav button{flex:1;background:none;border:0;color:#cfe0f1;padding:10px 2px;font-size:15px;border-bottom:3px solid transparent;position:relative}
+nav button[aria-current=true]{color:#fff;font-weight:700;border-color:var(--y)}
+.dot{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e85d04;color:#fff;font-size:11px;font-weight:700;padding:0 5px;margin-left:4px;vertical-align:1px}
+main{max-width:680px;margin:0 auto;padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px #0001}
+.card h3{margin:2px 0 4px;font-size:17px}.meta{color:var(--mute);font-size:12.5px}
+.card .body{white-space:pre-wrap;overflow-wrap:anywhere}
+.pin{border-left:5px solid #ffb703}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#e3edf8;color:var(--nv);margin:0 4px 4px 0}
+.tag.new{background:var(--amb);color:var(--am)}.tag.due{background:#ffe1cc;color:#9a3b00}
+.file{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:#f1f4f8;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px}
+.file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file i{font-style:normal;color:var(--nv);font-weight:600}
+a.file{color:inherit;text-decoration:none}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:8px;cursor:pointer;background:#e7edf4}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
+input,select,textarea{width:100%;border:1px solid #cfd7e3;border-radius:10px;padding:11px 12px;font-size:16px;background:#fff}
+textarea{min-height:96px;resize:vertical}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:16px;background:var(--nv);color:#fff;margin-top:12px}
+.btn.sec{background:#e3edf8;color:var(--nv)}.btn:disabled{opacity:.55}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 auto;border:1px solid #cfd7e3;background:#fff;border-radius:20px;padding:8px 12px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--nv);color:#fff;border-color:var(--nv);font-weight:700}
+.drop{border:2px dashed #9fb3c8;border-radius:12px;padding:16px;text-align:center;color:var(--mute);background:#fff;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.drop button{border:1px solid #cfd7e3;background:#f7f9fc;border-radius:10px;padding:10px 14px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{display:flex;align-items:center;gap:6px;background:#e3edf8;border-radius:16px;padding:5px 6px 5px 10px;font-size:13px;max-width:100%}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}.chip button{border:0;background:#fff;border-radius:50%;width:22px;height:22px;padding:0;line-height:20px}
+.hw{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.hw:first-of-type{border-top:0}
+.st{font-size:12px;font-weight:700;border-radius:10px;padding:3px 9px;white-space:nowrap}.st.done{background:var(--okb);color:var(--ok)}.st.late,.st.inc{background:var(--amb);color:var(--am)}.st.miss{background:var(--rdb);color:var(--rd)}.st.none{background:#eef1f5;color:var(--mute)}
+.msg{max-width:88%;margin-bottom:10px}.msg.t{margin-left:auto;background:#eaf3ea}.msg.s{background:#fff}
+.msg.rep{border:2px solid #9fd1ab}
+.empty{color:var(--mute);text-align:center;padding:24px 10px;font-size:15px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.notif{border:2px solid var(--y)}
+.bar{height:6px;background:#e3edf8;border-radius:3px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--nv);width:0;transition:width .2s}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:30;max-width:90vw;text-align:center}
+#view{position:fixed;inset:0;background:#000d;z-index:20;display:flex;flex-direction:column}#view .vb{display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;justify-content:flex-end}
+#view .vb a,#view .vb button{background:#fff;color:var(--ink);border:0;border-radius:10px;padding:8px 14px;font-weight:600;text-decoration:none;font-size:15px}
+#view .vc{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:0 8px 12px}#view img{max-width:100%;height:auto}#view iframe{width:100%;max-width:800px;height:100%;border:0;background:#fff;border-radius:8px}
+.welcome{text-align:center;padding-top:30px}.welcome .logo{width:84px;height:84px}.welcome h1{margin:8px 0 4px;font-size:30px}
+.ios{background:#fff6e0;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+</style></head>
+<body>
+<header><div class="hd"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#ffc94d"/><path d="M20 26a14 14 0 0 1 24-6l3-3v11H36l4-4a9 9 0 0 0-15 2z M44 38a14 14 0 0 1-24 6l-3 3V36h11l-4 4a9 9 0 0 0 15-2z" fill="#1f4e79"/></svg>
+<div><b>The Loop</b><small id="sub">Announcements and messages</small></div><button class="me" id="meB" hidden>Me</button></div>
+<nav id="tabs" hidden><button data-t="news" aria-current="true">News<span id="nNews"></span></button><button data-t="hw">Homework<span id="nHw"></span></button><button data-t="send">Send</button><button data-t="msg">Messages<span id="nMsg"></span></button></nav></header>
+<main id="main"><div class="empty">Loading…</div></main>
+<div id="view" hidden><div class="vb"><a id="vDl" download>Download</a><button id="vX">Close</button></div><div class="vc" id="vC"></div></div>
+<div id="toast" role="status"></div>
+<script src="../vendor/firebase-app-compat.js"></script>
+<script src="../vendor/firebase-firestore-compat.js"></script>
+<script src="../config.js"></script>
+<script src="common.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const linkify=s=>esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+function toast(t){const m=$('toast');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',4000)}
+const LS={get:k=>{try{return localStorage.getItem('loop.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('loop.'+k,v)}catch(e){}},del:k=>{try{localStorage.removeItem('loop.'+k)}catch(e){}}};
+const fmtWhen=t=>{const d=new Date(t),n=new Date(),y=new Date(n-864e5);const tm=d.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}).replace(' ','\u202f');
+  if(d.toDateString()===n.toDateString())return'Today · '+tm;if(d.toDateString()===y.toDateString())return'Yesterday · '+tm;return d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+' · '+tm};
+const fmtDay=ds=>{if(!ds)return'';const d=new Date(ds+'T00:00');return d.toLocaleString('en-GB',{weekday:'short'})+' '+d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})};
+const ST={done:'Done',late:'Late',inc:'Incomplete',miss:'Missing'};
+
+firebase.initializeApp(window.PLANNER_FIREBASE_CONFIG);
+const fs=firebase.firestore();
+if(/^(localhost|127\.)/.test(location.hostname)&&new URLSearchParams(location.search).has('emu'))fs.useEmulator('127.0.0.1',8080);
+let sid=LS.get('sid'),stu=null,cfg={},posts=[],msgs=[],tab=LS.get('tab')||'news',unsub=[],sendType='School paper',sendWho=LS.get('who')||'Student',files=[];
+const teacher=()=>cfg.teacher||'Mr Loy';
+
+async function boot(){
+  try{const c=await fs.doc('loopCfg/main').get();cfg=c.exists?c.data():{}}catch(e){cfg={}}
+  const q=new URLSearchParams(location.search).get('id');if(q){sid=LoopNorm(q);history.replaceState(null,'',location.pathname)}
+  if(!sid)return welcome();
+  let s;try{s=await fs.doc('loopStu/'+sid).get()}catch(e){return welcome('Could not connect. Check your internet and try again.')}
+  if(!s.exists){LS.del('sid');sid=null;return welcome('We couldn\'t find that student ID. Check it and try again, or ask '+teacher()+'.')}
+  LS.set('sid',sid);stu=s.data();start()}
+const LoopNorm=LOOP.normId;
+function welcome(err){for(const f of unsub)f();unsub=[];$('tabs').hidden=true;$('meB').hidden=true;$('sub').textContent='Announcements and messages';
+  $('main').innerHTML=`<div class="welcome"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#ffc94d"/><path d="M20 26a14 14 0 0 1 24-6l3-3v11H36l4-4a9 9 0 0 0-15 2z M44 38a14 14 0 0 1-24 6l-3 3V36h11l-4 4a9 9 0 0 0 15-2z" fill="#1f4e79"/></svg><h1>The Loop</h1><p class="meta" style="font-size:15px">News, homework and messages from ${esc(teacher())}</p></div>
+  <div class="card"><label for="idIn" style="margin-top:0">Your student ID</label><input id="idIn" autocomplete="off" autocapitalize="characters" placeholder="Type your student ID">
+  <button class="btn" id="idGo">Continue</button>${err?`<p class="note" style="color:var(--rd)">${esc(err)}</p>`:''}<p class="note">Parents: use your child's student ID. Your phone remembers it, so you only type it once.</p></div>`;
+  $('idIn').onkeydown=e=>{if(e.key==='Enter')$('idGo').click()};
+  $('idGo').onclick=()=>{const v=LoopNorm($('idIn').value);if(!v){toast('Type your student ID first.');return}sid=v;$('main').innerHTML='<div class="empty">Checking…</div>';boot()}}
+function start(){
+  $('tabs').hidden=false;$('meB').hidden=false;$('meB').textContent=stu.n||'Me';$('sub').textContent=(stu.cname||'')+(stu.n?' · '+stu.n:'');
+  unsub.push(fs.doc('loopStu/'+sid).onSnapshot(s=>{if(!s.exists){LS.del('sid');sid=null;return welcome('This student ID has been removed. Ask '+teacher()+' if this is a mistake.')}stu=s.data();$('sub').textContent=(stu.cname||'')+(stu.n?' · '+stu.n:'');saveSub(true);if(tab==='hw')render();badges()},()=>{}));
+  unsub.push(fs.collection('loopPosts').where('lid','in',['all',stu.lid||'-']).onSnapshot(s=>{posts=s.docs.map(d=>({id:d.id,...d.data()}));badges();if(tab==='news'||tab==='hw')render()},e=>toast('Could not load news: '+e.code)));
+  unsub.push(fs.collection('loopMsg/'+sid+'/loopm').orderBy('at').onSnapshot(s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()}));badges();if(tab==='msg')render()},e=>{}));
+  show(tab);saveSub(true)}
+function badges(){const lastN=+LS.get('seenNews')||0,lastH=+LS.get('seenHw')||0,lastM=+LS.get('seenMsg')||0;
+  const nn=posts.filter(p=>p.kind!=='hw'&&(p.upd||p.at)>lastN).length,nh=posts.filter(p=>p.kind==='hw'&&p.at>lastH).length,nm=msgs.filter(m=>m.from==='t'&&m.at>lastM).length;
+  $('nNews').innerHTML=nn&&tab!=='news'?`<span class="dot">${nn}</span>`:'';$('nHw').innerHTML=nh&&tab!=='hw'?`<span class="dot">${nh}</span>`:'';$('nMsg').innerHTML=nm&&tab!=='msg'?`<span class="dot">${nm}</span>`:'';
+  try{if(navigator.setAppBadge){const t=nn+nh+nm;t?navigator.setAppBadge(t):navigator.clearAppBadge()}}catch(e){}}
+let newSince=0;
+function show(t){const key={news:'seenNews',hw:'seenHw',msg:'seenMsg'}[t];newSince=key?(+LS.get(key)||0):0;tab=t;LS.set('tab',t);for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.t===t);render();if(key)LS.set(key,Date.now());badges();scrollTo(0,0)}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+function render(){const m=$('main');
+  if(tab==='news'){const L=posts.filter(p=>p.kind!=='hw').sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||(b.upd||b.at)-(a.upd||a.at));
+    m.innerHTML=notifCard()+(L.length?L.map(postCard).join(''):`<div class="empty">No announcements yet. When ${esc(teacher())} posts something, it shows up here.</div>`)}
+  else if(tab==='hw'){const L=posts.filter(p=>p.kind==='hw').sort((a,b)=>(b.due||'').localeCompare(a.due||'')||b.at-a.at),today=new Date().toISOString().slice(0,10);
+    const cur=L.filter(p=>!p.due||p.due>=today),old=L.filter(p=>p.due&&p.due<today).slice(0,5);
+    const H=(stu.hw||[]).slice().sort((a,b)=>(b.ds||'').localeCompare(a.ds||''));
+    m.innerHTML=(cur.length?cur.map(postCard).join(''):'<div class="empty">No homework due right now.</div>')+
+     `<div class="card"><h3>My homework</h3><p class="meta" style="margin:0 0 4px">Ticked by ${esc(teacher())} when you hand it in. Only you can see your list.</p>${H.length?H.map(h=>`<div class="hw"><span>${esc(h.t||'Homework')}<br><span class="meta">Set ${esc(fmtDay(h.ds))}</span></span><span class="st ${h.st||'none'}">${h.st?ST[h.st]:'Not ticked yet'}</span></div>`).join(''):'<p class="meta">Nothing ticked yet.</p>'}</div>`+
+     (old.length?`<p class="meta" style="margin:16px 4px 6px">Earlier</p>`+old.map(postCard).join(''):'')}
+  else if(tab==='send'){m.innerHTML=sendForm(`Send to ${esc(teacher())}`,true)+`<p class="note" style="text-align:center">🔒 Only ${esc(teacher())} can see what you send. Replies show up in Messages.</p>`;wireSend()}
+  else if(tab==='msg'){m.innerHTML=(msgs.length?msgs.map(msgCard).join(''):`<div class="empty">No messages yet. Use Send to share a school paper, a question or a picture with ${esc(teacher())}.</div>`)+(msgs.length?sendForm('Reply to '+esc(teacher()),false):'')+
+     `<p class="note" style="text-align:center">🔑 Only you and ${esc(teacher())} can see these messages.</p>`;if(msgs.length)wireSend();thumbs()}}
+function postCard(p){const isNew=(p.upd||p.at)>newSince&&newSince>0;
+  return `<div class="card${p.pin?' pin':''}">${p.pin?'<span class="tag">📌 Pinned</span>':''}${isNew?'<span class="tag new">NEW</span>':''}${p.kind==='hw'&&p.due?`<span class="tag due">Due ${esc(fmtDay(p.due))}</span>`:''}<span class="tag">${p.lid==='all'?'All classes':esc(p.cname||'Your class')}</span>
+  <h3>${esc(p.title||'')}</h3><div class="meta">${p.upd&&p.upd!==p.at?'Updated ':''}${fmtWhen(p.upd||p.at)}</div>${p.body?`<div class="body" style="margin-top:6px">${linkify(p.body)}</div>`:''}
+  ${p.kind==='hw'?`<div class="ios" style="margin-top:8px">📝 Hand it in on paper at your next lesson${p.due?' ('+esc(fmtDay(p.due))+')':''}.</div>`:''}
+  ${p.link?`<a class="file" href="${esc(p.link)}" target="_blank" rel="noopener">🔗<span>${esc(p.linkText||p.link)}</span><i>Open</i></a>`:''}
+  ${(p.files||[]).map((f,i)=>`<button class="file" data-pf="${esc(p.id)}" data-i="${i}">${LOOP.icon(f)}<span>${esc(f.name)}</span><i>Open</i></button>`).join('')}</div>`}
+function msgCard(x){if(x.kind==='report')return `<div class="card msg t rep"><div class="meta">${esc(teacher())} · ${fmtWhen(x.at)}</div><h3>📄 ${esc(x.title||'Your progress report')}</h3><div class="body">${linkify(x.text||'')}</div><button class="btn" data-rep="${esc(x.rid)}">Open report</button>${x.exp?`<p class="note">Available until ${new Date(x.exp).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</p>`:''}</div>`;
+  const im=(x.files||[]).filter(f=>/^image\//.test(f.type)),ot=(x.files||[]).filter(f=>!/^image\//.test(f.type));
+  return `<div class="card msg ${x.from==='t'?'t':'s'}"><div class="meta">${x.from==='t'?esc(teacher()):(x.who==='Parent'?'Parent':'You')}${x.type&&x.from!=='t'?' · '+esc(x.type):''} · ${fmtWhen(x.at)}</div>${x.text?`<div class="body" style="margin-top:4px">${linkify(x.text)}</div>`:''}
+   ${im.length?`<div class="thumbs">${im.map(f=>`<img alt="${esc(f.name)}" data-mf="${esc(x.id)}" data-fid="${esc(f.fid)}">`).join('')}</div>`:''}${ot.map(f=>`<button class="file" data-mf="${esc(x.id)}" data-fid="${esc(f.fid)}">${LOOP.icon(f)}<span>${esc(f.name)}</span><i>Open</i></button>`).join('')}</div>`}
+async function thumbs(){for(const img of document.querySelectorAll('img[data-fid]')){const x=msgs.find(m=>m.id===img.dataset.mf),f=x&&(x.files||[]).find(f=>f.fid===img.dataset.fid);if(!f)continue;try{img.src=URL.createObjectURL(await LOOP.fetchFile(fs,f))}catch(e){}}}
+function sendForm(h,full){return `<div class="card"><h3>${h}</h3>
+  ${full?`<label>Who's sending?</label><div class="seg" id="sWho">${['Student','Parent'].map(w=>`<button type="button" data-v="${w}" aria-pressed="${sendWho===w}">${w}</button>`).join('')}</div>
+  <label>What is this?</label><div class="seg" id="sType">${['School paper','Question','Homework','Other'].map(w=>`<button type="button" data-v="${w}" aria-pressed="${sendType===w}">${w}</button>`).join('')}</div>`:''}
+  <label for="sText">${full?'Message or question (optional)':'Message'}</label><textarea id="sText" placeholder="${full?'e.g. Can you check my Section C essay?':'Type a reply…'}"></textarea>
+  <label>${full?'Files (photos or PDFs, up to 10 MB each)':'Add photos or files (optional)'}</label><div class="drop"><button type="button" id="sCam">📷 Take photo</button><button type="button" id="sPick">📎 Choose files</button></div>
+  <input type="file" id="sCamI" accept="image/*" capture="environment" hidden><input type="file" id="sFileI" accept="image/*,application/pdf,.pdf,.doc,.docx" multiple hidden>
+  <div class="chips" id="sChips"></div><div class="bar" id="sBar" hidden><i></i></div><button class="btn" id="sGo">Send</button></div>`}
+function wireSend(){const chips=()=>{$('sChips').innerHTML=files.map((f,i)=>`<span class="chip">${LOOP.icon(f)}<span>${esc(f.name)}</span><button type="button" data-x="${i}" aria-label="Remove">✕</button></span>`).join('')};chips();
+  const add=l=>{for(const f of l){if(f.size>40*1024*1024){toast(f.name+' is too big.');continue}files.push(f)}chips()};
+  $('sCam').onclick=()=>$('sCamI').click();$('sPick').onclick=()=>$('sFileI').click();
+  $('sCamI').onchange=e=>{add(e.target.files);e.target.value=''};$('sFileI').onchange=e=>{add(e.target.files);e.target.value=''};
+  $('sChips').onclick=e=>{const b=e.target.closest('[data-x]');if(b){files.splice(+b.dataset.x,1);chips()}};
+  for(const[id,set]of[['sWho',v=>{sendWho=v;LS.set('who',v)}],['sType',v=>sendType=v]]){const el=$(id);if(el)el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);for(const x of el.children)x.setAttribute('aria-pressed',x===b)}}
+  $('sGo').onclick=async()=>{const text=$('sText').value.trim();if(!text&&!files.length){toast('Write a message or add a file first.');return}
+    const btn=$('sGo');btn.disabled=true;btn.textContent='Sending…';$('sBar').hidden=false;const bar=$('sBar').firstChild;const up=[];
+    try{for(let i=0;i<files.length;i++)up.push(await LOOP.upload(fs,files[i],p=>bar.style.width=Math.round(100*(i+p)/files.length)+'%'));
+      await fs.collection('loopMsg/'+sid+'/loopm').add({from:'s',who:sendWho,type:tab==='send'?sendType:'Reply',text,files:up,at:Date.now(),seen:false,lid:stu.lid||'',n:stu.n||''});
+      files=[];toast('Sent to '+teacher()+'.');show('msg')}
+    catch(e){toast('Could not send: '+(e.message||e.code||e));btn.disabled=false;btn.textContent='Send';$('sBar').hidden=true}}}
+$('main').addEventListener('click',async e=>{
+  const pf=e.target.closest('[data-pf]');if(pf){const p=posts.find(x=>x.id===pf.dataset.pf);return openFile(p.files[+pf.dataset.i])}
+  const mf=e.target.closest('[data-mf]');if(mf){const x=msgs.find(m=>m.id===mf.dataset.mf);return openFile((x.files||[]).find(f=>f.fid===mf.dataset.fid))}
+  const rp=e.target.closest('[data-rep]');if(rp)return openReport(rp.dataset.rep);
+  if(e.target.id==='nOn')return turnOn();if(e.target.id==='nHide'){LS.set('nHide','1');render()}});
+async function openFile(f){if(!f)return;toast('Opening…');try{const b=await LOOP.fetchFile(fs,f),u=URL.createObjectURL(b);
+  $('vDl').href=u;$('vDl').download=f.name;$('vC').innerHTML=/^image\//.test(f.type)?`<img src="${u}" alt="">`:/pdf/.test(f.type)?`<iframe src="${u}" title="${esc(f.name)}"></iframe>`:`<p style="color:#fff">Tap Download to open ${esc(f.name)}.</p>`;$('view').hidden=false;$('toast').style.display='none'}catch(e){toast(e.message||'Could not open the file.')}}
+async function openReport(rid){toast('Opening…');try{const s=await fs.doc('loopRep/'+rid).get();if(!s.exists)throw 0;const r=s.data();
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:#1a1a1a;margin:0;padding:20px;background:#fff}h2{margin:0;color:#1e3a5f}.sub{color:#666;font-size:13px;margin-bottom:10px}h3{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#666;margin:16px 0 6px}ul{padding-left:20px}.po{white-space:pre-wrap}</style></head><body>${r.html}</body></html>`;
+  const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));$('vDl').href=u;$('vDl').download=(r.title||'Progress report')+'.html';
+  $('vC').innerHTML=`<iframe sandbox="allow-same-origin" src="${u}" title="Progress report"></iframe>`;$('view').hidden=false;$('toast').style.display='none';
+  if(!r.opened)fs.doc('loopRep/'+rid).update({opened:Date.now()}).catch(()=>{})}catch(e){toast('This report is no longer available. Ask '+teacher()+' to send it again.')}}
+$('vX').onclick=()=>{$('view').hidden=true;$('vC').innerHTML=''};
+$('meB').onclick=()=>{if(confirm('Signed in with student ID '+sid+'.\n\nSign out on this phone? You can type the ID again any time.')){LS.del('sid');LS.del('subOk');sid=null;stu=null;welcome()}};
+// ---- notifications ----
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function notifCard(){if(!cfg.vapid)return'';const on=canPush()&&Notification.permission==='granted'&&LS.get('subOk')===sid;if(on)return'';if(LS.get('nHide'))return'';
+  if(isIOS&&!standalone)return `<div class="card notif"><h3>🔔 Get notified</h3>To get a ping when ${esc(teacher())} posts or replies, add The Loop to your Home Screen:<div class="ios">1. Tap the Share button <b>⎋</b> at the bottom of Safari<br>2. Tap <b>Add to Home Screen</b><br>3. Open The Loop from your Home Screen and tap <b>Turn on notifications</b></div><button class="btn sec" id="nHide">Not now</button></div>`;
+  if(!canPush())return '';
+  if(Notification.permission==='denied')return `<div class="card notif"><h3>🔕 Notifications are blocked</h3><p class="meta">Turn them on for this site in your phone or browser settings, then reload.</p><button class="btn sec" id="nHide">OK</button></div>`;
+  return `<div class="card notif"><h3>🔔 Get notified</h3>Get a ping when ${esc(teacher())} posts something or replies to you.<button class="btn" id="nOn">Turn on notifications</button><button class="btn sec" id="nHide">Not now</button></div>`}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function turnOn(){try{const p=await Notification.requestPermission();if(p!=='granted'){toast('Notifications were not allowed.');return render()}
+  await saveSub(false);toast('Notifications are on.');render()}catch(e){toast('Could not turn on notifications: '+(e.message||e))}}
+async function saveSub(quiet){if(!sid||!stu||!cfg.vapid||!canPush()||Notification.permission!=='granted')return;
+  try{const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(sub&&LS.get('vapid')&&LS.get('vapid')!==cfg.vapid){await sub.unsubscribe();sub=null}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(cfg.vapid)});
+    let did=LS.get('did');if(!did){did=LOOP.rnd(16);LS.set('did',did)}
+    const js=JSON.stringify(sub),key=sid+'|'+(stu.lid||'')+'|'+js;if(quiet&&LS.get('subKey')===key)return;
+    await fs.doc('loopSubs/'+sid+'/loopd/'+did).set({sid,lid:stu.lid||'',sub:js,at:Date.now(),dev:(isIOS?'iPhone/iPad':/Android/.test(navigator.userAgent)?'Android':'Computer')+(standalone?' app':'')});
+    LS.set('subKey',key);LS.set('subOk',sid);LS.set('vapid',cfg.vapid)}catch(e){if(!quiet)throw e}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.tab&&stu)show(e.data.tab)});
+const qt=new URLSearchParams(location.search).get('tab');if(qt&&['news','hw','send','msg'].includes(qt))tab=qt;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stu)badges()});
+boot();
+</script>
+</body></html>
