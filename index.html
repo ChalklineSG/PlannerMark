@@ -174,6 +174,7 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
 .fl b{font-size:16px}.fl small{display:block;color:var(--mute);font-size:13px}
 .fl .pr{float:right;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--acc2)}
 .fl .pr.ok{background:color-mix(in srgb,#16a34a 22%,var(--panel))}
+.fcl{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink);border-bottom:2px solid var(--line);padding-bottom:4px;margin-top:18px}.fcl span+span{color:var(--mute);font-size:11.5px}
 .fh{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 0 6px}
 .fcs{display:flex;flex-wrap:wrap;gap:6px}
 .fc{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;padding:6px 12px;font:inherit;font-size:14px;min-height:36px}
@@ -734,7 +735,11 @@ function renderFb(force){
   if(!fbSel){
     const now=new Date(),nm=now.getHours()*60+now.getMinutes(),today=ymd(now);let h='';
     if(fbDate){const os=lessonsOn(fbDate);h+=`<div class="fh">${fmtD(fbDate)}</div>`+(os.length?os.map(lessonBtn).join(''):'<div class="empty">No classes with a class list on this day.</div>')}
-    else{let n=0;for(let i=0;i<21;i++){const ds=ymd(addD(now,-i));let os=lessonsOn(ds);if(i===0)os=os.filter(o=>mins(o.c.start)<=nm+60);if(!os.length)continue;n++;h+=`<div class="fh">${i===0?'Today':i===1?'Yesterday':fmtD(ds)}</div>`+os.map(lessonBtn).join('')}
+    else{const by={};let n=0;for(let i=0;i<21;i++){const ds=ymd(addD(now,-i));let os=lessonsOn(ds);if(i===0)os=os.filter(o=>mins(o.c.start)<=nm+60);for(const o of os){(by[o.id]=by[o.id]||[]).push(o);n++}}
+      const dk=o=>{const d=parse(o.ds).getDay();return((d+6)%7)*1440+mins(o.c.start)};
+      const rel=ds=>ds===today?'Today':ds===ymd(addD(now,-1))?'Yesterday':fmtD(ds);
+      for(const os of Object.values(by).sort((x,y)=>dk(x[0])-dk(y[0])||x[0].c.name.localeCompare(y[0].c.name))){const c=os[0].c,todo=os.filter(o=>{const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds);return!d||r.inc.filter(x=>filled((d.e||{})[x])).length<r.inc.length}).length;
+        h+=`<div class="fh fcl"><span>${esc(c.name)}</span><span>${todo?todo+' to do':'All done ✓'}</span></div>`+os.map(o=>lessonBtn(o,rel(o.ds))).join('')}
       if(!n)h+=`<div class="empty">No recent lessons yet. Lessons show up here once a class in your timetable has a class list tagged to it (open the class and pick its list).</div>`}
     el.innerHTML=`<div class="bar"><h2>Feedback</h2></div><p class="meta" style="margin-top:-6px">Pick a lesson to give feedback for each student.</p>
       <label style="max-width:260px;margin-bottom:8px">Show another date<input type="date" id="fbDate" value="${fbDate}"></label>${fbDate?'<button class="btn" data-fa="recent" style="margin-bottom:8px">Back to recent lessons</button>':''}${h}`;
@@ -749,8 +754,8 @@ function renderFb(force){
   h+=r.out.map(s=>`<div class="fs ab"><div class="nm"><b>${esc(s)}</b><span class="meta">absent</span></div></div>`).join('');
   el.innerHTML=h;
 }
-function lessonBtn(o){const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds),n=d?r.inc.filter(s=>filled((d.e||{})[s])).length:0;
-  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span><b>${esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small></button>`}
+function lessonBtn(o,dl){const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds),n=d?r.inc.filter(s=>filled((d.e||{})[s])).length:0;
+  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span><b>${dl?esc(dl):esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)}${dl?'':' · '+esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small></button>`}
 function stuCard(s){const d=fbDraft,e=d.e[s]||{},sc=e.sc||{},tg=e.tags||[];
   const tags=[...allTags(),...tg.filter(t=>!allTags().includes(t))];
   return `<div class="nm"><b data-fa="stu" data-s="${esc(s)}">${esc(s)}</b><span class="fsv${fbPend.has(s)?' p':''}">${fbPend.has(s)?'saving…':filled(e)?'✓ saved':''}</span></div>
