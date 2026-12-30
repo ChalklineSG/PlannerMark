@@ -175,6 +175,7 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
 .fl .pr{float:right;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--acc2)}
 .fl .pr.ok{background:color-mix(in srgb,#16a34a 22%,var(--panel))}
 .fcl{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink);border-bottom:2px solid var(--line);padding-bottom:4px;margin-top:18px}.fcl span+span{color:var(--mute);font-size:11.5px}
+.pic{display:grid;gap:6px;justify-items:start}.picb{display:flex;flex-wrap:wrap;gap:6px}
 .fh{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 0 6px}
 .fcs{display:flex;flex-wrap:wrap;gap:6px}
 .fc{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;padding:6px 12px;font:inherit;font-size:14px;min-height:36px}
@@ -749,7 +750,7 @@ function renderFb(force){
   let h=`<div class="bar noprint"><button class="btn" data-fa="back">‹ Lessons</button><h2 style="margin-left:6px">${esc(c.name)} · ${fmtD(fbSel.ds)}${cycB({c,ds:fbSel.ds})}</h2></div>
    <p class="meta" style="margin-top:-6px">${fmtT(c.start)} · ${esc(lists[c.list].name)} · ${r.inc.length} student${r.inc.length===1?'':'s'}${r.out.length?' · '+r.out.length+' absent':''} · <span id="fbDone">${done}</span> done · ${lv==='Pri'?'Primary':'Secondary'} components</p>
    <div class="fh">This lesson covered (tap one or more)</div><div class="fcs">${COMPS[lv].map(k=>`<button class="fc" data-fa="comp" data-v="${esc(k)}" aria-pressed="${d.comps.includes(k)}">${esc(k)}</button>`).join('')}</div>
-   ${d.comps.some(k=>k!=='Orals'&&maxOf(d,lv,k))?`<div class="fh">Marked out of (this lesson)</div><div class="mxr">${d.comps.filter(k=>k!=='Orals'&&maxOf(d,lv,k)).map(k=>{const p=partsOf(d,lv,k);return p?`<label>${esc(k)} C<input data-maxp="${esc(k)}" data-part="c" inputmode="decimal" value="${p.c}"></label><label>L<input data-maxp="${esc(k)}" data-part="l" inputmode="decimal" value="${p.l}"></label>`:`<label>${esc(k)}<input data-max="${esc(k)}" inputmode="decimal" value="${maxOf(d,lv,k)}"></label>`}).join('')}</div>`:''}${d.comps.includes('Mocks')?`<div class="fh">Mock paper</div><input id="fbMockName" value="${esc(d.mockName||'')}" placeholder="Name, e.g. Term 1 Mocks 1" autocomplete="off"><details style="margin-top:6px"><summary class="meta" style="cursor:pointer">Sections and marks for this paper (tap to edit)</summary><textarea id="fbMockT" rows="6" style="margin-top:6px;font-size:14px">${esc(mockText(d,lv))}</textarea><p class="meta" style="margin:4px 0 0">One section per line, e.g. "COE 20". Add "(not counted)" to leave a section out of the total. Split a section like "Summary Writing: Content 8, Language 7". Changes here only affect this lesson. Change the usual paper in Reports › Marks setup.</p></details>`:''}${d.comps.includes('Orals')?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer">Orals sections and marks for this lesson (tap to edit)</summary><textarea id="fbOralT" rows="3" style="margin-top:6px;font-size:14px">${esc(paperText('Orals',d,lv))}</textarea><p class="meta" style="margin:4px 0 0">Changes here only affect this lesson. Change the usual sections in Reports › Marks and mocks setup.</p></details>`:''}<label class="chk" style="margin:12px 0 10px"><input type="checkbox" id="fbNoHw" ${d.noHw?'checked':''}> No homework this lesson</label>${d.noHw?'':`<div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">`}`;
+   ${d.comps.some(k=>k!=='Orals'&&maxOf(d,lv,k))?`<div class="fh">Marked out of (this lesson)</div><div class="mxr">${d.comps.filter(k=>k!=='Orals'&&maxOf(d,lv,k)).map(k=>{const p=partsOf(d,lv,k);return p?`<label>${esc(k)} C<input data-maxp="${esc(k)}" data-part="c" inputmode="decimal" value="${p.c}"></label><label>L<input data-maxp="${esc(k)}" data-part="l" inputmode="decimal" value="${p.l}"></label>`:`<label>${esc(k)}<input data-max="${esc(k)}" inputmode="decimal" value="${maxOf(d,lv,k)}"></label>`}).join('')}</div>`:''}${d.comps.includes('Mocks')?`<div class="fh">Mock paper</div><input id="fbMockName" value="${esc(d.mockName||'')}" placeholder="Name, e.g. Term 1 Mocks 1" autocomplete="off"><details style="margin-top:6px"><summary class="meta" style="cursor:pointer">Sections and marks for this paper (tap to edit)</summary><textarea id="fbMockT" rows="6" style="margin-top:6px;font-size:14px">${esc(mockText(d,lv))}</textarea><p class="meta" style="margin:4px 0 0">One section per line, e.g. "COE 20". Add "(not counted)" to leave a section out of the total. Split a section like "Summary Writing: Content 8, Language 7". Changes here only affect this lesson. Change the usual paper in Reports › Marks setup.</p></details>${picBlock()}`:''}${d.comps.includes('Orals')?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer">Orals sections and marks for this lesson (tap to edit)</summary><textarea id="fbOralT" rows="3" style="margin-top:6px;font-size:14px">${esc(paperText('Orals',d,lv))}</textarea><p class="meta" style="margin:4px 0 0">Changes here only affect this lesson. Change the usual sections in Reports › Marks and mocks setup.</p></details>`:''}<label class="chk" style="margin:12px 0 10px"><input type="checkbox" id="fbNoHw" ${d.noHw?'checked':''}> No homework this lesson</label>${d.noHw?'':`<div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">`}`;
   h+=r.inc.map(s=>`<div class="fs" data-s="${esc(s)}">${stuCard(s)}</div>`).join('');
   h+=r.out.map(s=>`<div class="fs ab"><div class="nm"><b>${esc(s)}</b><span class="meta">absent</span></div></div>`).join('');
   el.innerHTML=h;
@@ -770,12 +771,46 @@ function setSaved(on){for(const s of fbPend)if(on){const el=[...document.querySe
 function fbSave(s){if(s)fbPend.add(s);clearTimeout(fbTimer);fbTimer=setTimeout(fbFlush,600)}
 async function fbFlush(){clearTimeout(fbTimer);if(!fbSel||!fbDraft||!db)return;const sel=fbSel,d={...fbDraft,at:Date.now()};
   try{await db.doc('feedback/'+fbId(sel.cid,sel.ds)).set(d);if(fbSel===sel)setSaved(true)}catch(err){toast('Could not save: '+(err.code||err))}}
+// Mock score photos -> Claude (via Student SPRs folder) -> import
+function picBlock(){const P=fbDraft.pics||[],w=P.filter(x=>!x.sent).length;
+  return `<div class="fh">Photos of the scores</div><div class="pic"><button class="btn" data-fa="picadd" type="button">📷 Add photo of scores</button><input type="file" id="fbPic" accept="image/*" multiple hidden>
+   <span class="meta">${P.length?`${P.length} photo${P.length>1?'s':''}${w?` · ${w} not sent to Claude yet`:' · sent to Claude'}`:'Snap the score sheet. Claude reads the marks and your comments.'}</span>
+   ${P.length?`<div class="picb"><button class="btn" data-fa="picsend" type="button">Send photos to Claude folder</button><button class="btn pri" data-fa="picimp" type="button">Import scores from Claude</button><input type="file" id="fbPicImp" accept=".json" hidden></div><p class="meta" style="margin:4px 0 0">${canDir()?'Then ask Claude to "read the mock photos".':'Sending and importing work on your laptop (Chrome or Edge).'}</p>`:''}</div>`}
+const picBase=()=>{const c=classes[fbSel.cid];return((c?c.name:fbDraft.cname)+' '+fbSel.ds).replace(/[\\/:*?"<>|]+/g,'-').trim()};
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(u);let W=img.naturalWidth,H=img.naturalHeight,k=Math.min(1,1800/Math.max(W,H));
+  for(let q=.8;;q-=.1){const cv=document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);const d=cv.toDataURL('image/jpeg',Math.max(q,.4));if(d.length<900000||q<=.4){if(d.length<1000000)return res(d);k*=.75;q=.9}}};img.onerror=()=>rej('Could not read that photo');img.src=u})}
+async function picAdd(files){const id0=fbId(fbSel.cid,fbSel.ds);fbDraft.pics=fbDraft.pics||[];let n=0;
+  for(const f of files){try{const data=await shrink(f),id='p_'+id0+'_'+Date.now().toString(36)+n;await db.doc('mockPics/'+id).set({fbid:id0,data,at:Date.now()});fbDraft.pics.push({id,at:Date.now(),sent:false});n++}catch(e){toast(String(e))}}
+  if(n){toast(n+' photo'+(n>1?'s':'')+' saved');fbSave();renderFb(true)}}
+async function picSend(){if(!canDir())return toast('Do this on your laptop in Chrome or Edge.');const h=await sprReady();if(!h)return;await fbFlush();
+  const d=fbDraft,c=classes[fbSel.cid],lv=levelName(d.list),base=picBase();
+  try{const sub=await(await h.getDirectoryHandle(lv,{create:true})).getDirectoryHandle('Mock photos',{create:true}),names=[];
+    for(const[i,p]of(d.pics||[]).entries()){const snap=await db.doc('mockPics/'+p.id).get();if(!snap.exists)continue;const blob=await(await fetch(snap.data().data)).blob(),nm=`${base} photo ${i+1}.jpg`;const f=await sub.getFileHandle(nm,{create:true}),w=await f.createWritable();await w.write(blob);await w.close();names.push(nm)}
+    const parts=parseMock(mockText(d,lvlOf(d.list))),info={kind:'planner-mock-photos',version:1,lessonId:fbId(fbSel.cid,fbSel.ds),class:c?c.name:d.cname,date:fbSel.ds,mockName:d.mockName||'',level:lv,
+      sections:parts.map(p=>({section:p.n,outOf:p.m,counted:!p.x,...(p.sub?{parts:p.sub.map(q=>({part:q.n,outOf:q.m,key:p.n+'|'+q.n}))}:{key:p.n})})),
+      students:rosterOf(c,fbSel.ds).inc,photos:names,scoresFile:base+' mock scores.json',
+      howToReply:'scores: {student: {key: number}} using the keys above; comments: {student: the teacher\'s handwritten comment, as written}'};
+    const f=await sub.getFileHandle(base+' mock.json',{create:true}),w=await f.createWritable();await w.write(JSON.stringify(info,null,1));await w.close();
+    for(const p of d.pics||[])p.sent=true;fbSave();renderFb(true);toast(`Sent ${names.length} photo${names.length>1?'s':''} to ${h.name} › ${lv} › Mock photos`)}catch(e){toast('Could not save: '+e)}}
+async function picApply(txt){let r;try{r=JSON.parse(txt)}catch(e){return toast('That is not a scores file.')}
+  const c=classes[fbSel.cid],R=rosterOf(c,fbSel.ds).inc,sc=r.scores||{},cm=r.comments||{};let n=0,miss=[];
+  const find=(o,s)=>Object.keys(o).find(k=>norm(k)===norm(s));
+  for(const s of R){const k=find(sc,s),k2=find(cm,s);if(!k&&!k2)continue;const x=ent(s);
+    if(k){const v={};for(const[kk,vv]of Object.entries(sc[k]||{}))if(vv!==null&&vv!==''&&!isNaN(Number(vv)))v[kk]=Number(vv);if(Object.keys(v).length)x.mock=v}
+    if(k2&&String(cm[k2]).trim()){const t='Mock comment: '+String(cm[k2]).trim();if(!(x.note||'').includes(t))x.note=(x.note?x.note.trim()+'\n\n':'')+t}
+    fbPend.add(s);n++}
+  for(const k of Object.keys(sc))if(!R.some(s=>norm(s)===norm(k)))miss.push(k);
+  fbSave();renderFb(true);toast(`Filled ${n} student${n===1?'':'s'}`+(miss.length?`. Not in this class: ${miss.join(', ')}`:''))}
+async function picImport(){if(canDir()){const h=await sprReady();if(h){try{const f=await(await(await h.getDirectoryHandle(levelName(fbDraft.list))).getDirectoryHandle('Mock photos')).getFileHandle(picBase()+' mock scores.json');return picApply(await(await f.getFile()).text())}catch(e){toast('No scores file from Claude yet, so pick it yourself.')}}}
+  $('fbPicImp').value='';$('fbPicImp').click()}
+document.addEventListener('change',async e=>{if(e.target.id==='fbPic'&&e.target.files.length)picAdd([...e.target.files]);if(e.target.id==='fbPicImp'&&e.target.files[0])picApply(await e.target.files[0].text())});
 function openLesson(cid,ds){const c=classes[cid];if(!c)return;const old=fb[fbId(cid,ds)];
   fbSel={cid,ds};fbDraft=old?{...old,comps:[...(old.comps||[])],e:JSON.parse(JSON.stringify(old.e||{}))}:{cid,ds,list:c.list,cname:c.name,comps:[],hwTask:'',e:{}};
   fbDraft.list=c.list;fbDraft.cname=c.name;renderFb(true);scrollTo(0,0)}
 const ent=s=>(fbDraft.e[s]=fbDraft.e[s]||{});
 $('fbBody').addEventListener('click',e=>{const b=e.target.closest('[data-fa]');if(!b)return;const a=b.dataset.fa,s=b.dataset.s,v=b.dataset.v;
   if(a==='open')return openLesson(b.dataset.id,b.dataset.ds);
+  if(a==='picadd'){$('fbPic').value='';return $('fbPic').click()}if(a==='picsend')return picSend();if(a==='picimp')return picImport();
   if(a==='recent'){fbDate='';return renderFb(true)}
   if(a==='back'){fbFlush();fbSel=null;fbDraft=null;return renderFb(true)}
   if(a==='stu'){fbFlush();return openStudent(s,fbDraft.list)}
@@ -909,10 +944,10 @@ $('rpBody').addEventListener('input',e=>{if(e.target.id!=='rpText')return;const 
 function openStudent(s,lid){rpStu={s,lid};rpSeed=0;if(lid&&lists[lid])$('rpList').value=lid;show('reports');renderRp();scrollTo(0,0)}
 // Student SPRs: export data for Claude, import written comments
 const SPR_ROOT='Student SPRs';let sprDir=null,sprDirName=localStorage.getItem('pl.sprdir')||'';
-const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open('pl-fs',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction('h',mode),r=fn(t.objectStore('h'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}});
+const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open('pl-fs',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>rej(o.error);o.onsuccess=()=>{try{const t=o.result.transaction('h',mode),r=fn(t.objectStore('h'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}catch(e){rej(e)}}});
 const canDir=()=>'showDirectoryPicker' in window;
 async function sprHandle(){if(sprDir)return sprDir;try{sprDir=await idb('readonly',st=>st.get('spr'))||null}catch(e){}return sprDir}
-async function sprPick(){try{const h=await window.showDirectoryPicker({id:'spr',mode:'readwrite'});sprDir=h;sprDirName=h.name;localStorage.setItem('pl.sprdir',h.name);await idb('readwrite',st=>st.put(h,'spr'));if(h.name!==SPR_ROOT)toast('Tip: pick the folder named "'+SPR_ROOT+'"');return h}catch(e){return null}}
+async function sprPick(){try{const h=await window.showDirectoryPicker({id:'spr',mode:'readwrite'});sprDir=h;sprDirName=h.name;localStorage.setItem('pl.sprdir',h.name);try{await idb('readwrite',st=>st.put(h,'spr'))}catch(e){}if(h.name!==SPR_ROOT)toast('Tip: pick the folder named "'+SPR_ROOT+'"');return h}catch(e){return null}}
 async function sprReady(){let h=await sprHandle();if(!h)h=await sprPick();if(!h)return null;try{if((await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted')return null}catch(e){return null}return h}
 function sprInfo(){return canDir()?(sprDirName?`Files go to your "${esc(sprDirName)}" folder, in a sub-folder for the level. <a href="#" data-sprdir>Change folder</a>`:`The first time, pick your "${SPR_ROOT}" folder. The planner makes a sub-folder for each level (P5, P6, Sec 1 to Sec 4).`):`This browser can't save into a folder, so the file downloads. Move it into ${SPR_ROOT} › level folder.`}
 function levelName(lid){const L=lists[lid];if(!L)return'Other';const t=L.name+' '+Object.values(classes).filter(c=>c.list===lid).map(c=>c.name).join(' ');
