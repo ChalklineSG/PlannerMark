@@ -618,7 +618,7 @@ const DEF_TAGS=['Participates','Focused','Asks good questions','Distracted','Lat
 let fb={},mocks={},reps={},fset={tags:[]},fbSel=null,fbDraft=null,fbPend=new Set(),fbTimer=null,fbDate='',rpStu=null,loadedF=false;
 const fbId=(cid,ds)=>('f_'+cid+'_'+ds).replace(/[^A-Za-z0-9_\-]/g,'');
 const norm=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,' ');
-const lvlOf=lid=>{const L=lists[lid];if(!L)return'Sec';if(L.level)return L.level;return/^\s*(p|pri|primary)\s*\d/i.test(L.name)?'Pri':'Sec'};
+const lvlOf=lid=>{const L=lists[lid];if(!L)return'Sec';if(L.level)return L.level;const t=L.name+' '+Object.values(classes).filter(c=>c.list===lid).map(c=>c.name).join(' ');return/\b(p|pri|primary)\s*[1-6]\b/i.test(t)?'Pri':'Sec'};
 const allTags=()=>[...DEF_TAGS,...(fset.tags||[]).filter(t=>!DEF_TAGS.includes(t))];
 function rosterOf(c,ds){const L=lists[c.list];if(!L)return{inc:[],out:[]};const a=(c.att||{})[ds]||{},out=(a.out||[]).filter(x=>L.students.includes(x));
   return{inc:[...L.students.filter(x=>!out.includes(x)),...(a.in||[]).filter(x=>!L.students.includes(x))],out}}
@@ -640,7 +640,7 @@ function renderFb(force){
   const c=classes[fbSel.cid];if(!c){fbSel=null;return renderFb(true)}
   const d=fbDraft,lv=lvlOf(c.list),r=rosterOf(c,fbSel.ds),done=r.inc.filter(s=>filled(d.e[s])).length;
   let h=`<div class="bar noprint"><button class="btn" data-fa="back">‹ Lessons</button><h2 style="margin-left:6px">${esc(c.name)} · ${fmtD(fbSel.ds)}</h2></div>
-   <p class="meta" style="margin-top:-6px">${fmtT(c.start)} · ${esc(lists[c.list].name)} · ${r.inc.length} students${r.out.length?' · '+r.out.length+' absent':''} · <span id="fbDone">${done}</span> done · ${lv==='Pri'?'Primary':'Secondary'} components</p>
+   <p class="meta" style="margin-top:-6px">${fmtT(c.start)} · ${esc(lists[c.list].name)} · ${r.inc.length} student${r.inc.length===1?'':'s'}${r.out.length?' · '+r.out.length+' absent':''} · <span id="fbDone">${done}</span> done · ${lv==='Pri'?'Primary':'Secondary'} components</p>
    <div class="fh">This lesson covered (tap one or more)</div><div class="fcs">${COMPS[lv].map(k=>`<button class="fc" data-fa="comp" data-v="${esc(k)}" aria-pressed="${d.comps.includes(k)}">${esc(k)}</button>`).join('')}</div>
    <label class="chk" style="margin:12px 0 10px"><input type="checkbox" id="fbNoHw" ${d.noHw?'checked':''}> No homework this lesson</label>${d.noHw?'':`<div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">`}`;
   h+=r.inc.map(s=>`<div class="fs" data-s="${esc(s)}">${stuCard(s)}</div>`).join('');
