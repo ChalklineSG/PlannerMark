@@ -138,7 +138,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 /* feedback + reports */
 nav{overflow-x:auto;max-width:100%;scrollbar-width:none}
 nav button{white-space:nowrap}
-@media (max-width:700px){header nav{order:5;flex:1 1 100%;justify-content:space-between;gap:2px;margin:2px -6px 0}nav button{padding:6px 7px;min-height:46px;font-size:14px;line-height:1.1;border-radius:10px}nav button[data-v=lists]{white-space:normal;width:min-content}.sr span{flex-basis:112px;font-size:13px}.sd{width:36px}}
+@media (max-width:700px){header nav{order:5;flex:1 1 100%;justify-content:space-between;gap:2px;margin:2px -6px 0}nav button{padding:6px 7px;min-height:46px;font-size:14px;line-height:1.1;border-radius:10px}nav button[data-v=lists]{white-space:normal;width:min-content}.sr span{flex-basis:100px;font-size:13px}.sd{width:33px}.sr{gap:5px}}
 body[data-v=feedback] main,body[data-v=reports] main{grid-template-columns:minmax(0,1fr)}
 body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
 .fw{max-width:760px}
@@ -158,7 +158,7 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
 .fs.ab{opacity:.6;padding:8px 12px}
 .fs .nm{display:flex;align-items:center;gap:8px}.fs .nm b{flex:1;font-size:17px;text-align:left;background:none;border:0;padding:0;cursor:pointer}
 .fsv{font-size:12px;font-weight:700;color:#16a34a}.fsv.p{color:var(--mute)}
-.sr{display:flex;align-items:center;gap:6px;margin-top:6px}.sr span{flex:0 0 132px;font-size:14px}
+.sr{display:flex;align-items:center;gap:6px;margin-top:6px}.sr span{flex:0 0 132px;font-size:14px;line-height:1.2}.sr .lvl{display:block;font-size:11.5px;color:var(--mute);font-weight:600}
 .sd{width:38px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;padding:0}
 .sd[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .sr i{font-style:normal;font-size:12px;color:var(--mute);margin-left:4px}
@@ -630,7 +630,7 @@ const mkSel=m=>{m=Math.floor(Number(m)||0);if(m<=0||m>200)return'';let o='<optio
 function mockBlock(s,e){const d=fbDraft,parts=parseMock(mockText(d,lvlOf(d.list))),v=(e.mock||{}),sc=mockScore(parts,v);
   return `<div class="sr"><span><b data-mname>${esc(d.mockName||'Mocks')}</b></span></div>`+parts.map(p=>p.sub?p.sub.map(q=>`<div class="mkr"><span>${esc(p.n)} · ${esc(q.n)}</span><span class="mkw"><input data-mock="${esc(s)}" data-key="${esc(p.n+'|'+q.n)}" inputmode="decimal" value="${v[p.n+'|'+q.n]??''}">${mkSel(q.m)}</span> / ${q.m}</div>`).join(''):`<div class="mkr"><span>${esc(p.n)}${p.x?' <small>(not counted)</small>':''}</span><span class="mkw"><input data-mock="${esc(s)}" data-key="${esc(p.n)}" inputmode="decimal" value="${v[p.n]??''}">${mkSel(p.m)}</span> / ${p.m}</div>`).join('')
    +`<div class="mkr"><span>Total</span><b data-mtot>${sc.any?sc.got:'–'}</b>&nbsp;/ ${sc.max}${sc.any?` <span data-mpct>&nbsp;(${Math.round(sc.pct)}%)</span>`:''}</div>`}
-const LVL=['','Emerging','Developing','Secure','Excelling'];
+const LVL=['','Starting out','Developing','Proficient','Advanced','Outstanding'],SMAX=5;
 const HW=[['done','Done','g'],['late','Late','a'],['inc','Incomplete','a'],['miss','Missing','r']];
 const DEF_TAGS=['Participates','Focused','Asks good questions','Distracted','Late'],NEG_TAGS=['Distracted','Late'];
 let fb={},mocks={},reps={},fset={tags:[]},fbSel=null,fbDraft=null,fbPend=new Set(),fbTimer=null,fbDate='',rpStu=null,loadedF=false;
@@ -676,7 +676,7 @@ function stuCard(s){const d=fbDraft,e=d.e[s]||{},sc=e.sc||{},tg=e.tags||[];
   const tags=[...allTags(),...tg.filter(t=>!allTags().includes(t))];
   return `<div class="nm"><b data-fa="stu" data-s="${esc(s)}">${esc(s)}</b><span class="fsv${fbPend.has(s)?' p':''}">${fbPend.has(s)?'saving…':filled(e)?'✓ saved':''}</span></div>
    ${d.noHw?'':`<div class="fh">Homework<span data-hwt>${d.hwTask?' · '+esc(d.hwTask):''}</span></div><div class="fcs">${HW.map(([k,l,cl])=>`<button class="fc ${cl}" data-fa="hw" data-s="${esc(s)}" data-v="${k}" aria-pressed="${e.hw===k}">${l}</button>`).join('')}</div>`}
-   ${d.comps.length?`<div class="fh">Progress this lesson (1 Emerging · 4 Excelling)</div>`+d.comps.map(k=>k==='Mocks'?mockBlock(s,e):`<div class="sr"><span>${esc(k)}</span>${[1,2,3,4].map(v=>`<button class="sd" data-fa="sc" data-s="${esc(s)}" data-k="${esc(k)}" data-v="${v}" aria-pressed="${sc[k]===v}">${v}</button>`).join('')}<i>${sc[k]?LVL[sc[k]]:''}</i></div>${(()=>{const lv2=lvlOf(d.list),m=maxOf(d,lv2,k);if(!m)return'';const p=partsOf(d,lv2,k);if(!p)return `<div class="mkr"><span>Marks</span><span class="mkw"><input data-mk="${esc(s)}" data-k="${esc(k)}" inputmode="decimal" value="${(e.mk||{})[k]??''}" aria-label="${esc(k)} marks">${mkSel(m)}</span> / ${m}</div>`;
+   ${d.comps.length?`<div class="fh">Progress this lesson (1 Starting out · 5 Outstanding)</div>`+d.comps.map(k=>k==='Mocks'?mockBlock(s,e):`<div class="sr"><span>${esc(k)}${sc[k]?`<small class="lvl">${LVL[sc[k]]}</small>`:''}</span>${[1,2,3,4,5].map(v=>`<button class="sd" data-fa="sc" data-s="${esc(s)}" data-k="${esc(k)}" data-v="${v}" aria-pressed="${sc[k]===v}">${v}</button>`).join('')}</div>${(()=>{const lv2=lvlOf(d.list),m=maxOf(d,lv2,k);if(!m)return'';const p=partsOf(d,lv2,k);if(!p)return `<div class="mkr"><span>Marks</span><span class="mkw"><input data-mk="${esc(s)}" data-k="${esc(k)}" inputmode="decimal" value="${(e.mk||{})[k]??''}" aria-label="${esc(k)} marks">${mkSel(m)}</span> / ${m}</div>`;
     const q=(e.mkp||{})[k]||{};return `<div class="mkr"><span>Content</span><span class="mkw"><input data-mkp="${esc(s)}" data-k="${esc(k)}" data-part="c" inputmode="decimal" value="${q.c??''}" aria-label="${esc(k)} content marks">${mkSel(p.c)}</span> / ${p.c}</div><div class="mkr"><span>Language</span><span class="mkw"><input data-mkp="${esc(s)}" data-k="${esc(k)}" data-part="l" inputmode="decimal" value="${q.l??''}" aria-label="${esc(k)} language marks">${mkSel(p.l)}</span> / ${p.l}</div><div class="mkr"><span>Total</span><b data-tot="${esc(k)}">${(e.mk||{})[k]??'–'}</b>&nbsp;/ ${m}</div>`})()}`).join(''):'<div class="fh">Progress</div><div class="meta">Tap the components this lesson covered (above) to score them.</div>'}
    <div class="fh">Disposition</div><div class="fcs">${tags.map(t=>`<button class="fc ${NEG_TAGS.includes(t)?'r':''}" data-fa="tag" data-s="${esc(s)}" data-v="${esc(t)}" aria-pressed="${tg.includes(t)}">${esc(t)}</button>`).join('')}<button class="fc add" data-fa="addtag" data-s="${esc(s)}">+ tag</button></div>
    <div class="fh">Quick comment</div><textarea rows="2" data-note="${esc(s)}" placeholder="Type or dictate…">${esc(e.note||'')}</textarea>`}
@@ -774,7 +774,7 @@ function renderRp(){if(view!=='reports')return;
   $('rpBody').innerHTML=`<table class="rt"><thead><tr><th>Student</th><th>Lessons</th><th>Homework on time</th><th>Avg score</th><th></th></tr></thead><tbody>${rows}</tbody></table>
    <div class="acts noprint"><button class="btn" id="rpPrintAll">Print all reports for this class</button></div>`}
 function bars(st,lv){const ks=[...COMPS[lv].filter(k=>k!=='Mocks'),...st.comp.map(c=>c.k).filter(k=>!COMPS[lv].includes(k))],{good,bad}=pick(st),lo=new Set(bad.map(b=>b.k));
-  return ks.map(k=>{const c=st.comp.find(x=>x.k===k);return `<div class="sbar"><span>${esc(k)}</span><div class="tr"><i class="${lo.has(k)?'lo':''}" style="width:${c?c.avg/4*100:0}%"></i></div><b>${c?c.avg.toFixed(1)+' · '+c.n:'–'}</b></div>`}).join('')}
+  return ks.map(k=>{const c=st.comp.find(x=>x.k===k);return `<div class="sbar"><span>${esc(k)}</span><div class="tr"><i class="${lo.has(k)?'lo':''}" style="width:${c?c.avg/SMAX*100:0}%"></i></div><b>${c?c.avg.toFixed(1)+' · '+c.n:'–'}</b></div>`}).join('')}
 const pct=m=>Math.round(m.pct)+'%';
 function paperHTML(s,st,lid,p,text){const{good,bad}=pick(st),L=lists[lid];
   const mk=st.mocks.length?st.mocks.map(m=>`${esc(m.test)}: ${pct(m)}`).join(' → '):'';
@@ -803,7 +803,7 @@ function renderStu(){const s=rpStu.s,lid=rpStu.lid,lv=lvlOf(lid),p=rpPeriod(),st
   $('rpBody').innerHTML=h}
 function claudePrompt(s,st,lid,p){const L=lists[lid],{good,bad}=pick(st);
   let t=`Write a warm, encouraging progress report comment of about 130 words for ${s} (${L?L.name:''} English, ${lvlOf(lid)==='Pri'?'primary':'secondary'} level), covering ${fmtLong(p.from)} to ${fmtLong(p.to)}. Mention 2 things the student did well, the 2 most pressing things to improve on, and end with how the student can take action to improve. Use only the notes below.\n\n`;
-  t+=`Component scores (1 Emerging to 4 Excelling, average over lessons): ${st.comp.map(c=>c.k+' '+c.avg.toFixed(1)+' ('+c.n+')').join('; ')||'none'}\nStrongest: ${good.map(g=>g.k).join(', ')||'-'}. Weakest: ${bad.map(g=>g.k).join(', ')||'-'}.\n`;
+  t+=`Component scores (1 Starting out, 2 Developing, 3 Proficient, 4 Advanced, 5 Outstanding; average over lessons): ${st.comp.map(c=>c.k+' '+c.avg.toFixed(1)+' ('+c.n+')').join('; ')||'none'}\nStrongest: ${good.map(g=>g.k).join(', ')||'-'}. Weakest: ${bad.map(g=>g.k).join(', ')||'-'}.\n`;
   t+=`Homework: ${st.hw.done} on time, ${st.hw.late} late, ${st.hw.inc} incomplete, ${st.hw.miss} missing.\nDisposition tags: ${st.tags.map(([a,n])=>a+' x'+n).join(', ')||'none'}\n`;
   if(st.marks.length)t+=`Marks: ${st.marks.map(m=>m.k+' '+m.list.map(x=>x.g+'/'+x.m+(x.mc?' [content '+(x.c??'-')+'/'+x.mc+', language '+(x.l??'-')+'/'+x.ml+']':'')).join(', ')+' (avg '+Math.round(m.pct)+'%)').join('; ')}\n`;
   if(st.mocks.length)t+=`Mock scores: ${st.mocks.map(m=>m.test+(m.cond?' ('+m.cond+')':'')+' '+pct(m)+(m.inapp?' ['+m.rows.filter(r=>r.g!==null).map(r=>r.n+' '+r.g+'/'+r.m+(r.x?' not counted':'')).join(', ')+']':'')).join('; ')}\n`;
