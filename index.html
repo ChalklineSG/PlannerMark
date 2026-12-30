@@ -72,6 +72,7 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-temp
 body.pasting .col{cursor:copy}
 .nowline{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
 .badge.cat{background:var(--acc2);color:var(--ink)}
+.badge.cyc{background:#2d5fa8;color:#fff}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:9px;background:var(--ink);color:var(--bg);vertical-align:1px}
 /* agenda (phone week + today) */
 .day{margin-bottom:14px}.day h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:700}
@@ -317,8 +318,15 @@ const catOf=c=>c.cat||'Class';
 function hcOf(o){const c=o.c,L=c.list&&lists[c.list];if(!L){return c.head!==undefined&&c.head!==''?{n:Number(c.head)}:null}
   const a=(c.att||{})[o.ds]||{},out=(a.out||[]).filter(x=>L.students.includes(x)),inn=a.in||[];return{n:L.students.length-out.length+inn.length,out:out.length,inn:inn.length}}
 function hcTx(o,w){const h=hcOf(o);if(!h)return'';let t=' · <span class="hc">'+h.n+' '+w+'</span>';if(w!=='pax'&&(h.out||h.inn))t+=' ('+[h.out?h.out+' absent':'',h.inn?h.inn+' in':''].filter(Boolean).join(', ')+')';return t}
+// centre lesson cycle: weeks run Wed-Tue; T1W1 = week of Wed 16 Dec 2026; 4 terms x 13 weeks (P6: T3, T4 = 7 weeks; Sec 4: T4 = 4 weeks); repeats every 52 weeks
+const CYC0=new Date(2026,11,16);
+function cycleOf(c,ds){if(catOf(c)!=='Class')return'';const nm=(c.name||'')+' '+(c.list&&lists[c.list]?lists[c.list].name:'');
+  const d=parse(ds),days=Math.round((d-CYC0)/864e5),w=((Math.floor(days/7)%52)+52)%52;
+  const len=/\b(p|pri|primary)\s*6\b/i.test(nm)?[13,13,7,7]:/\b(s|sec|secondary)\s*4\b/i.test(nm)?[13,13,13,4]:[13,13,13,13];
+  let a=0;for(let t=0;t<4;t++){if(w<a+len[t])return 'T'+(t+1)+'W'+(w-a+1);a+=len[t]}return''}
+const cycB=o=>{const t=cycleOf(o.c,o.ds);return t?` <span class="badge cyc">${t}</span>`:''};
 const catB=c=>(catOf(c)==='Class'?'':` <span class="badge cat">${esc(catOf(c))}</span>`)+(c.movedFrom?` <span class="badge cat">Moved</span>`:'');
-function evLabel(o){const D=o.c.draft?'<span class="dbadge">Add details</span> ':'';if(mins(o.c.end)-mins(o.c.start)<40)return `<b>${esc(o.c.name)}</b> · ${fmtT(o.c.start)}${hcTx(o,'pax')}`;return `${D}<b>${esc(o.c.name)}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}</b>${fmtT(o.c.start)}–${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'pax')}`}
+function evLabel(o){const D=o.c.draft?'<span class="dbadge">Add details</span> ':'';if(mins(o.c.end)-mins(o.c.start)<40)return `<b>${esc(o.c.name)}</b> · ${fmtT(o.c.start)}${hcTx(o,'pax')}`;return `${D}<b>${esc(o.c.name)}${cycB(o)}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}</b>${fmtT(o.c.start)}–${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'pax')}`}
 
 function renderWeek(){
   if(drag?.moved)return;
@@ -338,7 +346,7 @@ function renderWeek(){
   $('weekList').innerHTML=days.map(d=>{const ds=ymd(d),os=occOn(ds);return `<div class="day"><h3 class="${ds===today?'now':''}">${fmtD(ds)}${clip?`<button class="btn pastehere" data-paste="${ds}">Paste here</button>`:''}</h3>${leaveOn(ds).map(lvChip).join('')}${os.length?os.map(clsBtn).join(''):'<div class="empty">No classes</div>'}</div>`}).join('');
 }
 function clsBtn(o){const past=o.ds<ymd(new Date())||(o.ds===ymd(new Date())&&mins(o.c.end)<=new Date().getHours()*60+new Date().getMinutes());
-  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave?' onlv':''}${o.c.draft?' draft':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${o.c.draft?' <span class="dbadge">Add details</span>':''}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'students')}</small>${o.c.instr?`<span class="ins">${esc(o.c.instr)}</span>`:''}</button>`}
+  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave?' onlv':''}${o.c.draft?' draft':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${cycB(o)}${o.c.draft?' <span class="dbadge">Add details</span>':''}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'students')}</small>${o.c.instr?`<span class="ins">${esc(o.c.instr)}</span>`:''}</button>`}
 
 function renderToday(){
   const ds=ymd(new Date()),os=occOn(ds);
@@ -665,7 +673,7 @@ function renderFb(force){
     return}
   const c=classes[fbSel.cid];if(!c){fbSel=null;return renderFb(true)}
   const d=fbDraft,lv=lvlOf(c.list),r=rosterOf(c,fbSel.ds),done=r.inc.filter(s=>filled(d.e[s])).length;
-  let h=`<div class="bar noprint"><button class="btn" data-fa="back">‹ Lessons</button><h2 style="margin-left:6px">${esc(c.name)} · ${fmtD(fbSel.ds)}</h2></div>
+  let h=`<div class="bar noprint"><button class="btn" data-fa="back">‹ Lessons</button><h2 style="margin-left:6px">${esc(c.name)} · ${fmtD(fbSel.ds)}${cycB({c,ds:fbSel.ds})}</h2></div>
    <p class="meta" style="margin-top:-6px">${fmtT(c.start)} · ${esc(lists[c.list].name)} · ${r.inc.length} student${r.inc.length===1?'':'s'}${r.out.length?' · '+r.out.length+' absent':''} · <span id="fbDone">${done}</span> done · ${lv==='Pri'?'Primary':'Secondary'} components</p>
    <div class="fh">This lesson covered (tap one or more)</div><div class="fcs">${COMPS[lv].map(k=>`<button class="fc" data-fa="comp" data-v="${esc(k)}" aria-pressed="${d.comps.includes(k)}">${esc(k)}</button>`).join('')}</div>
    ${d.comps.some(k=>k!=='Orals'&&maxOf(d,lv,k))?`<div class="fh">Marked out of (this lesson)</div><div class="mxr">${d.comps.filter(k=>k!=='Orals'&&maxOf(d,lv,k)).map(k=>{const p=partsOf(d,lv,k);return p?`<label>${esc(k)} C<input data-maxp="${esc(k)}" data-part="c" inputmode="decimal" value="${p.c}"></label><label>L<input data-maxp="${esc(k)}" data-part="l" inputmode="decimal" value="${p.l}"></label>`:`<label>${esc(k)}<input data-max="${esc(k)}" inputmode="decimal" value="${maxOf(d,lv,k)}"></label>`}).join('')}</div>`:''}${d.comps.includes('Mocks')?`<div class="fh">Mock paper</div><input id="fbMockName" value="${esc(d.mockName||'')}" placeholder="Name, e.g. Term 1 Mocks 1" autocomplete="off"><details style="margin-top:6px"><summary class="meta" style="cursor:pointer">Sections and marks for this paper (tap to edit)</summary><textarea id="fbMockT" rows="6" style="margin-top:6px;font-size:14px">${esc(mockText(d,lv))}</textarea><p class="meta" style="margin:4px 0 0">One section per line, e.g. "COE 20". Add "(not counted)" to leave a section out of the total. Split a section like "Summary Writing: Content 8, Language 7". Changes here only affect this lesson. Change the usual paper in Reports › Marks setup.</p></details>`:''}${d.comps.includes('Orals')?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer">Orals sections and marks for this lesson (tap to edit)</summary><textarea id="fbOralT" rows="3" style="margin-top:6px;font-size:14px">${esc(paperText('Orals',d,lv))}</textarea><p class="meta" style="margin:4px 0 0">Changes here only affect this lesson. Change the usual sections in Reports › Marks and mocks setup.</p></details>`:''}<label class="chk" style="margin:12px 0 10px"><input type="checkbox" id="fbNoHw" ${d.noHw?'checked':''}> No homework this lesson</label>${d.noHw?'':`<div class="fh">Homework set (optional)</div><input id="fbHw" value="${esc(d.hwTask||'')}" placeholder="e.g. Compre Set 3" autocomplete="off">`}`;
@@ -674,7 +682,7 @@ function renderFb(force){
   el.innerHTML=h;
 }
 function lessonBtn(o){const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds),n=d?r.inc.filter(s=>filled((d.e||{})[s])).length:0;
-  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span><b>${esc(o.c.name)}</b><small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small></button>`}
+  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span><b>${esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small></button>`}
 function stuCard(s){const d=fbDraft,e=d.e[s]||{},sc=e.sc||{},tg=e.tags||[];
   const tags=[...allTags(),...tg.filter(t=>!allTags().includes(t))];
   return `<div class="nm"><b data-fa="stu" data-s="${esc(s)}">${esc(s)}</b><span class="fsv${fbPend.has(s)?' p':''}">${fbPend.has(s)?'saving…':filled(e)?'✓ saved':''}</span></div>
