@@ -138,7 +138,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 /* feedback + reports */
 nav{overflow-x:auto;max-width:100%;scrollbar-width:none}
 nav button{white-space:nowrap}
-@media (max-width:700px){header nav{order:5;flex:1 1 100%;margin:0 -8px}nav button{padding:8px 7px;min-height:40px;font-size:15px}.sr span{flex-basis:112px;font-size:13px}.sd{width:36px}}
+@media (max-width:700px){header nav{order:5;flex:1 1 100%;justify-content:space-between;gap:2px;margin:2px -6px 0}nav button{padding:6px 7px;min-height:46px;font-size:14px;line-height:1.1;border-radius:10px}nav button[data-v=lists]{white-space:normal;width:min-content}.sr span{flex-basis:112px;font-size:13px}.sd{width:36px}}
 body[data-v=feedback] main,body[data-v=reports] main{grid-template-columns:minmax(0,1fr)}
 body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
 .fw{max-width:760px}
