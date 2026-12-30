@@ -104,6 +104,19 @@ textarea{font:inherit;font-size:16px;border:1px solid var(--line);background:var
 input,select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;min-height:42px;font-size:16px;width:100%}
 .grp{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 2px;display:flex;justify-content:space-between;align-items:center}
 .grp.od{color:var(--acc)}
+#tdOv{margin:12px 0 4px}
+.ovt{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ovt button{border:1px solid var(--line);background:var(--hi);color:var(--ink);border-radius:10px;padding:8px 4px 6px;font:inherit;cursor:pointer;text-align:center;min-width:0}
+.ovt button b{display:block;font-size:22px;line-height:1.1}.ovt button span{font-size:12px;color:var(--mute);font-weight:600}
+.ovt button.od b{color:var(--acc)}.ovt button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}.ovt button[aria-pressed=true] span{color:inherit;opacity:.8}
+.ovt button:disabled{opacity:.45;cursor:default}
+.ovr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.ovr .f{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ovr .f[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.ovr .sp{flex:1}.ovr .seg button{min-height:30px;padding:2px 10px;font-size:13px;white-space:nowrap}
+.ovt button span{white-space:nowrap}
+.grp.tg{cursor:pointer;user-select:none}.grp.tg span::before{content:'▾ ';font-size:11px}.grp.tg.shut span::before{content:'▸ '}
+.ovn{font-size:13px;color:var(--mute);margin:10px 0 0}
 .it{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .tick{flex:none;width:26px;height:26px;border:2px solid var(--mute);border-radius:7px;background:none;margin-top:1px;display:grid;place-items:center;padding:0}
 .tick.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -247,6 +260,7 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
  <div class="bar"><h2>To-do</h2></div>
  <form id="qa"><div class="add"><input id="qaText" placeholder="Add a task…" autocomplete="off" aria-label="New task"><button class="btn pri" type="submit">Add</button></div>
  <div class="add2"><input type="date" id="qaDue" aria-label="Due date"><select id="qaTag" aria-label="Tag"><option value="">No tag</option><option>Marking</option><option>Admin</option><option>Lessons</option><option>Other</option></select></div></form>
+ <div id="tdOv"></div>
  <div id="todos"></div>
 </aside>
 </main>
@@ -382,16 +396,35 @@ const visTodos=()=>Object.entries(todos).filter(([,t])=>!t.deleted).map(([id,t])
 function todoRow(t){const ds=ymd(new Date()),late=!t.done&&t.due&&t.due<ds;
   let when=t.due?(t.due===ds?'Due today':'Due '+fmtD(t.due)):'';
   return `<div class="it${t.done?' done':''}" data-tid="${esc(t.id)}"><button class="tick${t.done?' on':''}" data-tick aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':''}</button><button class="tx" data-edit><span>${esc(t.text)}</span><div class="meta">${t.tag?`<span class="tag ${esc(t.tag)}">${esc(t.tag)}</span>`:''}${late?`<span class="late">Overdue · ${fmtD(t.due)}</span>`:esc(when)}${t.auto?' <span class="auto">· class on '+(t.classDate?fmtD(t.classDate):'')+'</span>':''}${t.auto&&t.classDate&&classes[t.classId]?(c=>c?` <span class="badge cyc">${c}</span>`:'')(cycleOf(classes[t.classId],t.classDate)):''}</div></button></div>`}
+let tdF=JSON.parse(localStorage.getItem('pl.tdf')||'{}');tdF={when:tdF.when||'',tag:tdF.tag||'',by:tdF.by||'date',shut:tdF.shut||{Done:1}};
+const tdSave=()=>localStorage.setItem('pl.tdf',JSON.stringify(tdF));
+const TAGS=['Marking','Admin','Lessons','Other'];
+function whenOf(t,ds,wkEnd){return t.done?'Done':!t.due?'No date':t.due<ds?'Overdue':t.due===ds?'Today':t.due<=wkEnd?'This week':'Later'}
 function renderTodos(){
-  if(!loadedT){$('todos').innerHTML='<div class="empty">Loading…</div>';return}
+  if(!loadedT){$('todos').innerHTML='<div class="empty">Loading…</div>';$('tdOv').innerHTML='';return}
   const ds=ymd(new Date()),wkEnd=ymd(addD(monday(new Date()),6));
   const all=visTodos().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.created||0)-(b.created||0));
-  const g={Overdue:[],Today:[],'This week':[],Later:[],'No date':[],Done:[]};
-  for(const t of all){if(t.done)g.Done.push(t);else if(!t.due)g['No date'].push(t);else if(t.due<ds)g.Overdue.push(t);else if(t.due===ds)g.Today.push(t);else if(t.due<=wkEnd)g['This week'].push(t);else g.Later.push(t)}
+  const open=all.filter(t=>!t.done),cnt={};for(const t of all){const w=whenOf(t,ds,wkEnd);cnt[w]=(cnt[w]||0)+1}
+  const tagN=k=>open.filter(t=>(t.tag||'')===k&&(!tdF.when||whenOf(t,ds,wkEnd)===tdF.when)).length;
+  const tiles=[['Overdue','od'],['Today',''],['This week',''],['Later',''],['No date','']];
+  $('tdOv').innerHTML=`<div class="ovt">${tiles.map(([k,cl])=>`<button class="${cl}" data-ovw="${k}" aria-pressed="${tdF.when===k}" ${cnt[k]||tdF.when===k?'':'disabled'}><b>${cnt[k]||0}</b><span>${k==='This week'?'This wk':k}</span></button>`).join('')}</div>
+   <div class="ovr"><button class="f" data-ovt="" aria-pressed="${!tdF.tag}">All ${open.filter(t=>!tdF.when||whenOf(t,ds,wkEnd)===tdF.when).length}</button>${[...TAGS,'No tag'].map(k=>{const v=k==='No tag'?'':k,n=k==='No tag'?tagN(''):tagN(k);return n||tdF.tag===k?`<button class="f" data-ovt="${k}" aria-pressed="${tdF.tag===k}">${k} ${n}</button>`:''}).join('')}<span class="sp"></span><span class="seg"><button data-ovby="date" aria-pressed="${tdF.by==='date'}">By date</button><button data-ovby="tag" aria-pressed="${tdF.by==='tag'}">By tag</button></span></div>`;
+  const shown=all.filter(t=>(!tdF.when||whenOf(t,ds,wkEnd)===tdF.when)&&(!tdF.tag||(tdF.tag==='No tag'?!t.tag:t.tag===tdF.tag)));
+  let g={};
+  if(tdF.by==='tag'){for(const k of [...TAGS,'No tag','Done'])g[k]=[];for(const t of shown){g[t.done?'Done':(TAGS.includes(t.tag)?t.tag:'No tag')].push(t)}}
+  else{g={Overdue:[],Today:[],'This week':[],Later:[],'No date':[],Done:[]};for(const t of shown)g[whenOf(t,ds,wkEnd)].push(t)}
   g.Done.sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
-  let h='';for(const[k,v]of Object.entries(g)){if(!v.length)continue;h+=`<div class="grp${k==='Overdue'?' od':''}"><span>${k} · ${v.length}</span>${k==='Done'?'<button class="btn ghost" id="clearDone" style="min-height:32px;padding:2px 8px">Clear done</button>':''}</div>`+(k==='Done'?v.slice(0,15):v).map(todoRow).join('')}
-  $('todos').innerHTML=h||'<div class="empty">No tasks yet. Add one above.</div>';
+  let h='';for(const[k,v]of Object.entries(g)){if(!v.length)continue;const sh=!!tdF.shut[k];h+=`<div class="grp tg${k==='Overdue'?' od':''}${sh?' shut':''}" data-ovg="${k}"><span>${k} · ${v.length}</span>${k==='Done'?'<button class="btn ghost" id="clearDone" style="min-height:32px;padding:2px 8px">Clear done</button>':''}</div>`+(sh?'':(k==='Done'?v.slice(0,15):v).map(todoRow).join(''))}
+  const f=[tdF.when,tdF.tag].filter(Boolean);
+  $('todos').innerHTML=(f.length?`<div class="ovn">Showing ${f.join(' · ')} only. <a href="#" data-ovclr>Show all</a></div>`:'')+(h||(all.length?'<div class="empty">Nothing here.</div>':'<div class="empty">No tasks yet. Add one above.</div>'));
 }
+$('todoCard').addEventListener('click',e=>{const b=e.target.closest('[data-ovw],[data-ovt],[data-ovby],[data-ovg],[data-ovclr]');if(!b||e.target.id==='clearDone')return;e.preventDefault();
+  if(b.dataset.ovw!==undefined)tdF.when=tdF.when===b.dataset.ovw?'':b.dataset.ovw;
+  else if(b.dataset.ovt!==undefined)tdF.tag=tdF.tag===b.dataset.ovt?'':b.dataset.ovt;
+  else if(b.dataset.ovby)tdF.by=b.dataset.ovby;
+  else if(b.dataset.ovg){const k=b.dataset.ovg;tdF.shut[k]=tdF.shut[k]?0:1}
+  else{tdF.when='';tdF.tag=''}
+  tdSave();renderTodos()});
 function render(){renderToday();renderWeek();renderTodos()}
 
 // auto marking tasks
