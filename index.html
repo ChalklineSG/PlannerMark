@@ -49,6 +49,7 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-temp
 .adl{font-size:11px;color:var(--mute);text-align:right;padding:6px 6px 0 0}
 .ad{border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px;min-height:30px}
 .lv{display:block;width:100%;text-align:left;border:0;border-radius:6px;background:#0d7680;color:#fff;font-weight:700;font-size:12px;padding:4px 7px;margin-bottom:4px;min-height:24px}
+.phc{display:block;border-radius:6px;background:#b91c1c;color:#fff;font-weight:700;font-size:12px;padding:4px 7px;margin-bottom:4px}.day .phc,#todayList .phc{font-size:15px;padding:9px 12px;border-radius:10px;margin-bottom:6px}
 .day .lv,#todayList .lv{font-size:15px;padding:9px 12px;border-radius:10px;margin-bottom:6px;min-height:40px}
 .ev{cursor:grab;touch-action:pan-y}.ev.drag{cursor:grabbing;box-shadow:0 8px 20px #0004;z-index:5;opacity:.92}
 .ev.sm{white-space:nowrap;text-overflow:ellipsis;padding-top:1px;padding-bottom:1px}.ev.sm b{display:inline}
@@ -306,10 +307,14 @@ function occOn(ds){
     if(c.cat==='Leave')continue;
     if(c.type==='once'){if(c.date!==ds)continue}
     else{ if(Number(c.day)!==d.getDay())continue; if(c.from&&ds<c.from)continue; if(c.until&&ds>c.until)continue }
-    out.push({id,c,ds,skip:(c.skips||[]).includes(ds),leave:lv});
+    out.push({id,c,ds,skip:(c.skips||[]).includes(ds),leave:lv,ph:!!PH[ds]});
   }
   return out.sort((a,b)=>mins(a.c.start)-mins(b.c.start));
 }
+// Singapore public holidays (MOM gazette; 2027 list from mom.gov.sg press release 0618, June 2026)
+const PH={'2026-12-25':'Christmas Day','2027-01-01':"New Year's Day",'2027-02-06':'Chinese New Year','2027-02-07':'Chinese New Year','2027-02-08':'Chinese New Year (in lieu)','2027-03-10':'Hari Raya Puasa','2027-03-26':'Good Friday','2027-05-01':'Labour Day','2027-05-17':'Hari Raya Haji','2027-05-20':'Vesak Day','2027-08-09':'National Day','2027-10-28':'Deepavali','2027-12-25':'Christmas Day'};
+const phChip=ds=>PH[ds]?`<div class="phc">🇸🇬 ${esc(PH[ds])}</div>`:'';
+const allDay=ds=>phChip(ds)+leaveOn(ds).map(lvChip).join('');
 function leaveOn(ds){return Object.entries(classes).filter(([,c])=>c.cat==='Leave'&&c.date&&c.date<=ds&&ds<=(c.endDate||c.date)).map(([id,c])=>({id,c,ds}))}
 const lvChip=o=>`<button class="lv" data-id="${esc(o.id)}" data-ds="${o.ds}">${esc(o.c.name||'On leave')}</button>`;
 const colOf=c=>COLS.includes(c.color)?c.color:COLS[0];
@@ -337,23 +342,23 @@ function renderWeek(){
   let lo=8*60,hi=21*60;for(const o of all){lo=Math.min(lo,Math.floor(mins(o.c.start)/60)*60);hi=Math.max(hi,Math.ceil(mins(o.c.end)/60)*60)}
   const PX=0.9,H=(hi-lo)*PX;G.lo=lo;G.hi=hi;G.PX=PX;
   let h='<div></div>'+days.map(d=>`<div class="dh${ymd(d)===today?' now':''}">${DAYS[d.getDay()]}<b>${d.getDate()}</b></div>`).join('');
-  if(days.some(d=>leaveOn(ymd(d)).length))h+='<div class="adl">Leave</div>'+days.map(d=>`<div class="ad">${leaveOn(ymd(d)).map(lvChip).join('')}</div>`).join('');
+  if(days.some(d=>allDay(ymd(d))))h+='<div class="adl">All day</div>'+days.map(d=>`<div class="ad">${allDay(ymd(d))}</div>`).join('');
   let lines='';for(let m=lo;m<=hi;m+=60)lines+=`<div class="hr" style="top:${(m-lo)*PX}px"></div>`;
   h+=`<div class="hl" style="height:${H}px">${[...Array((hi-lo)/60+1)].map((_,i)=>`<span style="top:${i*60*PX}px">${fmtT(String((lo/60)+i)+':00')}</span>`).join('')}</div>`;
   const now=new Date(),nm=now.getHours()*60+now.getMinutes();
-  h+=days.map(d=>{const ds=ymd(d);return `<div class="col${ds===today?' now':''}" data-ds="${ds}" style="height:${H}px">${lines}${ds===today&&nm>=lo&&nm<=hi?`<div class="nowline" style="top:${(nm-lo)*PX}px"></div>`:''}${occOn(ds).map(o=>`<button class="ev${o.skip?' skip':''}${o.leave?' onlv':''}${o.c.draft?' draft':''}${mins(o.c.end)-mins(o.c.start)<40?' sm':''}" data-id="${esc(o.id)}" data-ds="${ds}" style="--c:${colOf(o.c)};top:${(mins(o.c.start)-lo)*PX}px;height:${Math.max(22,(mins(o.c.end)-mins(o.c.start))*PX-2)}px">${evLabel(o)}</button>`).join('')}</div>`}).join('');
+  h+=days.map(d=>{const ds=ymd(d);return `<div class="col${ds===today?' now':''}" data-ds="${ds}" style="height:${H}px">${lines}${ds===today&&nm>=lo&&nm<=hi?`<div class="nowline" style="top:${(nm-lo)*PX}px"></div>`:''}${occOn(ds).map(o=>`<button class="ev${o.skip?' skip':''}${o.leave||o.ph?' onlv':''}${o.c.draft?' draft':''}${mins(o.c.end)-mins(o.c.start)<40?' sm':''}" data-id="${esc(o.id)}" data-ds="${ds}" style="--c:${colOf(o.c)};top:${(mins(o.c.start)-lo)*PX}px;height:${Math.max(22,(mins(o.c.end)-mins(o.c.start))*PX-2)}px">${evLabel(o)}</button>`).join('')}</div>`}).join('');
   $('grid').innerHTML=h;
-  $('weekList').innerHTML=days.map(d=>{const ds=ymd(d),os=occOn(ds);return `<div class="day"><h3 class="${ds===today?'now':''}">${fmtD(ds)}${clip?`<button class="btn pastehere" data-paste="${ds}">Paste here</button>`:''}</h3>${leaveOn(ds).map(lvChip).join('')}${os.length?os.map(clsBtn).join(''):'<div class="empty">No classes</div>'}</div>`}).join('');
+  $('weekList').innerHTML=days.map(d=>{const ds=ymd(d),os=occOn(ds);return `<div class="day"><h3 class="${ds===today?'now':''}">${fmtD(ds)}${clip?`<button class="btn pastehere" data-paste="${ds}">Paste here</button>`:''}</h3>${allDay(ds)}${os.length?os.map(clsBtn).join(''):'<div class="empty">No classes</div>'}</div>`}).join('');
 }
 function clsBtn(o){const past=o.ds<ymd(new Date())||(o.ds===ymd(new Date())&&mins(o.c.end)<=new Date().getHours()*60+new Date().getMinutes());
-  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave?' onlv':''}${o.c.draft?' draft':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${cycB(o)}${o.c.draft?' <span class="dbadge">Add details</span>':''}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'students')}</small>${o.c.instr?`<span class="ins">${esc(o.c.instr)}</span>`:''}</button>`}
+  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave||o.ph?' onlv':''}${o.c.draft?' draft':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${cycB(o)}${o.c.draft?' <span class="dbadge">Add details</span>':''}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}${o.ph&&!o.skip&&catOf(o.c)==='Class'?' <span class="badge" style="background:#b91c1c">Public holiday</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'students')}</small>${o.c.instr?`<span class="ins">${esc(o.c.instr)}</span>`:''}</button>`}
 
 function renderToday(){
   const ds=ymd(new Date()),os=occOn(ds);
   $('todayTitle').textContent='Today · '+fmtD(ds);
   const tmr=ymd(addD(new Date(),1)),ot=occOn(tmr);
-  $('todayList').innerHTML=leaveOn(ds).map(lvChip).join('')+(os.length?os.map(clsBtn).join(''):'<div class="empty">No classes today.</div>')+
-    `<div class="grp" style="margin-top:14px">Tomorrow · ${fmtD(tmr)}</div>`+leaveOn(tmr).map(lvChip).join('')+(ot.length?ot.map(clsBtn).join(''):'<div class="empty">No classes tomorrow.</div>');
+  $('todayList').innerHTML=allDay(ds)+(os.length?os.map(clsBtn).join(''):'<div class="empty">No classes today.</div>')+
+    `<div class="grp" style="margin-top:14px">Tomorrow · ${fmtD(tmr)}</div>`+allDay(tmr)+(ot.length?ot.map(clsBtn).join(''):'<div class="empty">No classes tomorrow.</div>');
   const due=visTodos().filter(t=>!t.done&&t.due&&t.due<=ds);
   $('todayTodos').innerHTML=loadedT?(due.length?due.map(todoRow).join(''):'<div class="empty">Nothing due. Nice.</div>'):'<div class="empty">Loading…</div>';
 }
@@ -361,7 +366,7 @@ function renderToday(){
 const visTodos=()=>Object.entries(todos).filter(([,t])=>!t.deleted).map(([id,t])=>({id,...t}));
 function todoRow(t){const ds=ymd(new Date()),late=!t.done&&t.due&&t.due<ds;
   let when=t.due?(t.due===ds?'Due today':'Due '+fmtD(t.due)):'';
-  return `<div class="it${t.done?' done':''}" data-tid="${esc(t.id)}"><button class="tick${t.done?' on':''}" data-tick aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':''}</button><button class="tx" data-edit><span>${esc(t.text)}</span><div class="meta">${t.tag?`<span class="tag ${esc(t.tag)}">${esc(t.tag)}</span>`:''}${late?`<span class="late">Overdue · ${fmtD(t.due)}</span>`:esc(when)}${t.auto?' <span class="auto">· class on '+(t.classDate?fmtD(t.classDate):'')+'</span>':''}</div></button></div>`}
+  return `<div class="it${t.done?' done':''}" data-tid="${esc(t.id)}"><button class="tick${t.done?' on':''}" data-tick aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':''}</button><button class="tx" data-edit><span>${esc(t.text)}</span><div class="meta">${t.tag?`<span class="tag ${esc(t.tag)}">${esc(t.tag)}</span>`:''}${late?`<span class="late">Overdue · ${fmtD(t.due)}</span>`:esc(when)}${t.auto?' <span class="auto">· class on '+(t.classDate?fmtD(t.classDate):'')+'</span>':''}${t.auto&&t.classDate&&classes[t.classId]?(c=>c?` <span class="badge cyc">${c}</span>`:'')(cycleOf(classes[t.classId],t.classDate)):''}</div></button></div>`}
 function renderTodos(){
   if(!loadedT){$('todos').innerHTML='<div class="empty">Loading…</div>';return}
   const ds=ymd(new Date()),wkEnd=ymd(addD(monday(new Date()),6));
@@ -385,7 +390,7 @@ async function autoMark(){
     for(let i=0;i<=7;i++){
       const ds=ymd(addD(now,-i));
       for(const o of occOn(ds)){
-        const c=o.c;if(o.skip||o.leave||c.mark===false||catOf(c)!=='Class')continue;
+        const c=o.c;if(o.skip||o.leave||o.ph||c.mark===false||catOf(c)!=='Class')continue;
         if(c.since&&ds<c.since)continue;
         if(ds===today&&mins(c.end)>nm)continue;
         const id=('m_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
@@ -657,7 +662,7 @@ const allTags=()=>[...DEF_TAGS,...(fset.tags||[]).filter(t=>!DEF_TAGS.includes(t
 function rosterOf(c,ds){const L=lists[c.list];if(!L)return{inc:[],out:[]};const a=(c.att||{})[ds]||{},out=(a.out||[]).filter(x=>L.students.includes(x));
   return{inc:[...L.students.filter(x=>!out.includes(x)),...(a.in||[]).filter(x=>!L.students.includes(x))],out}}
 const filled=e=>!!e&&(!!e.hw||Object.keys(e.oral||{}).length>0||Object.keys(e.mock||{}).length>0||Object.keys(e.mk||{}).length>0||Object.keys(e.sc||{}).length>0||(e.tags||[]).length>0||!!(e.note||'').trim());
-function lessonsOn(ds){return occOn(ds).filter(o=>!o.skip&&!o.leave&&catOf(o.c)==='Class'&&o.c.list&&lists[o.c.list])}
+function lessonsOn(ds){return occOn(ds).filter(o=>!o.skip&&!o.leave&&!o.ph&&catOf(o.c)==='Class'&&o.c.list&&lists[o.c.list])}
 
 function renderFb(force){
   if(view!=='feedback')return;
