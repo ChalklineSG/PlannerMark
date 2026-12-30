@@ -298,6 +298,7 @@ const COLS=['#c8371e','#2d5fa8','#0d7680','#b7791f','#7b3f8c','#4a5560'];
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const trDue=ds=>{const d=new Date(ds+'T00:00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+3);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
@@ -410,7 +411,8 @@ async function autoMark(){
         const id=('m_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
         const nt='Mark '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' work'+(c.cover?' (cover)':'');
         if(c.cover&&c.transport){const tid=('t_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
-          if(!todos[tid]&&!(await db.doc('todos/'+tid).get()).exists)await db.doc('todos/'+tid).set({text:'Claim transport'+(c.room?' to '+c.room:'')+' for '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' cover',due:'',tag:'Admin',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()})}
+          if(!todos[tid]&&!(await db.doc('todos/'+tid).get()).exists)await db.doc('todos/'+tid).set({text:'Claim transport'+(c.room?' to '+c.room:'')+' for '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' cover',due:trDue(ds),tag:'Admin',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()})
+          else if(todos[tid]&&!todos[tid].due&&!todos[tid].done)await db.doc('todos/'+tid).set({due:trDue(ds)},{merge:true})}
         if(todos[id])continue;
         const ref=db.doc('todos/'+id);const s=await ref.get();
         if(s.exists)continue;
