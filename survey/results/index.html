@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chalkline survey: results</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1ec;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#22302a}
+.hd{background:#24453a;color:#fff;padding:18px 24px;border-bottom:6px solid #e8c547;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hd h1{margin:0;font-size:24px}.hd .s{font-size:13px;opacity:.85;margin-top:4px}.live{display:inline-block;width:9px;height:9px;background:#5fd38a;border-radius:50%;margin-right:6px}
+.pill{background:#ffffff22;border:1px solid #ffffff55;color:#fff;border-radius:16px;padding:7px 14px;margin-left:6px;font:inherit;font-size:13px;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 30px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.k{background:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 1px 3px #0002}.k b{display:block;font-size:30px;color:#24453a}.k span{font-size:13px;color:#5b6b63}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.c{background:#fff;border-radius:12px;padding:16px 20px;box-shadow:0 1px 3px #0002;min-width:0}.c h2{margin:0 0 10px;font-size:16px;color:#24453a}.c h2.m{margin-top:18px}
+.bar{display:grid;grid-template-columns:minmax(110px,170px) 1fr 30px;align-items:center;gap:8px;font-size:13px;margin:5px 0}.bar i{display:block;height:14px;background:#2f6b57;border-radius:0 4px 4px 0;min-width:2px}.bar em{font-style:normal;color:#5b6b63;text-align:right}
+.rk{display:flex;align-items:center;gap:10px;font-size:14px;margin:7px 0}.rk .n{flex:none;width:24px;height:24px;border-radius:50%;background:#e8c547;color:#24453a;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:12px}.rk .p{margin-left:auto;color:#5b6b63;font-size:12.5px;text-align:right}
+.stk{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:8px;align-items:center;font-size:13px;margin:6px 0}.stk div{display:flex;height:16px;border-radius:4px;overflow:hidden;background:#f1f3f1}
+.e{background:#2f6b57}.o{background:#9cc3b2}.h{background:#d9824b}.d{background:#d8dcd9}
+.lg{font-size:12px;color:#5b6b63;margin-top:8px}.lg span{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+.lnk{background:none;border:0;color:#24453a;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:0}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tabs button{font:inherit;font-size:13px;padding:6px 12px;border-radius:14px;background:#eef1ec;border:0;cursor:pointer}.tabs button.on{background:#24453a;color:#fff}
+.ans{border-left:3px solid #e8c547;padding:6px 12px;margin:10px 0;font-size:14px;line-height:1.45;white-space:pre-wrap}.ans small{display:block;color:#7a8a82;font-size:12px;margin-top:3px;white-space:normal}
+.full{grid-column:1/-1}.empty{color:#7a8a82;font-style:italic;font-size:14px}
+.gate{max-width:560px;margin:60px auto;background:#fff;border-radius:12px;padding:26px;box-shadow:0 1px 3px #0002;text-align:center}.gate h2{color:#24453a;margin-top:0}
+.gate .btn{background:#24453a;color:#fff;border:0;border-radius:22px;padding:11px 24px;font:inherit;font-weight:600;cursor:pointer;margin:6px}.gate .btn.alt{background:#eef1ec;color:#24453a}
+.gate ol{text-align:left;line-height:1.6;font-size:14px}.gate code{background:#eef1ec;padding:1px 5px;border-radius:4px;font-size:12.5px}.gate p{font-size:14px}
+#msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#22302a;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;display:none}
+@media(max-width:820px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+</style></head><body>
+<div class="hd"><div><h1>Chalkline survey: results</h1><div class="s" id="sub">Sign in to see the answers</div></div>
+<div id="tools" hidden><button class="pill" id="xl">⬇ Download Excel</button><button class="pill" id="cp">🔗 Copy survey link</button><button class="pill" id="so">Sign out</button></div></div>
+<div class="wrap" id="main"></div><div id="msg"></div>
+<script src="../../vendor/firebase-app-compat.js"></script>
+<script src="../../vendor/firebase-auth-compat.js"></script>
+<script src="../../vendor/firebase-firestore-compat.js"></script>
+<script src="../../vendor/xlsx.mini.min.js"></script>
+<script src="../../config.js"></script>
+<script src="../common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SURVEY_URL=new URL('../',location.href).href;
+const RULES_URL='https://console.firebase.google.com/project/my-planner-86499/firestore/databases/-default-/rules';
+const rules=uid=>`    // ---- Chalkline teacher survey ----
+    match /${SV.COL}/{id} {
+      allow create: if request.resource.data.survey is string && request.resource.data.v == 1
+        && request.resource.data.keys().size() <= 25;
+      allow read, delete: if request.auth != null && request.auth.uid == '${uid}';
+    }
+    // ---- end of Chalkline teacher survey ----
+`;
+const toast=t=>{const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2600)};
+async function copy(t,ok){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast(ok)}
+firebase.initializeApp(window.PLANNER_FIREBASE_CONFIG);
+const auth=firebase.auth(),db=firebase.firestore();if(localStorage.getItem('sv.emu')){db.useEmulator('127.0.0.1',8080);auth.useEmulator('http://127.0.0.1:9099')}let rows=[],tab='liked',showAll=false,unsub=null,user=null;
+const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+auth.getRedirectResult().catch(e=>toast('Sign-in failed: '+(e.message||e.code)));
+async function signIn(){try{await auth.signInWithPopup(prov)}catch(e){if(/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code||''))auth.signInWithRedirect(prov);else if(e.code!=='auth/popup-closed-by-user')toast('Sign-in failed: '+(e.message||e.code))}}
+function gate(html){$('main').innerHTML=`<div class="gate">${html}</div>`}
+auth.onAuthStateChanged(u=>{user=u;if(unsub){unsub();unsub=null}
+  if(!u){$('tools').hidden=true;$('sub').textContent='Sign in to see the answers';
+    gate(`<h2>Your survey results</h2><p>Sign in with the same Google account you use for My Planner.</p><button class="btn" id="si">Sign in with Google</button>`);$('si').onclick=signIn;return}
+  $('tools').hidden=false;$('sub').textContent='Loading…';
+  unsub=db.collection(SV.COL).where('survey','==',SV.ID).onSnapshot(s=>{rows=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tm(b)-tm(a));render()},e=>{
+    if(e.code==='permission-denied'){$('sub').textContent='One setup step left';
+      gate(`<h2>One quick setup step</h2><p>Let the survey use your database. You only do this once.</p>
+      <ol><li>Tap <b>Copy rules</b>.</li><li>Open your <a href="${RULES_URL}" target="_blank" rel="noopener">Firestore rules</a>.</li><li>Paste on a new line straight after <code>match /databases/{database}/documents {</code>. Leave everything else as it is.</li><li>Tap <b>Publish</b>, then come back and tap <b>Check again</b>.</li></ol>
+      <button class="btn" id="cr">Copy rules</button><button class="btn alt" id="ca">Check again</button><p style="font-size:12px;color:#7a8a82">Signed in as ${esc(u.email)}. Only this account will be able to read the answers.</p>`);
+      $('cr').onclick=()=>copy(rules(u.uid),'Rules copied. Paste them into Firestore rules, then Publish.');$("ca").onclick=()=>location.reload()}
+    else{$('sub').textContent='Could not load the answers';gate(`<h2>Could not load the answers</h2><p>${esc(e.message||e.code)}</p>`)}})});
+const tm=r=>r.at&&r.at.toMillis?r.at.toMillis():Date.now();
+const fmt=r=>{const d=new Date(tm(r));return d.toLocaleDateString('en-SG',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('en-SG',{hour:'numeric',minute:'2-digit'})};
+const ago=r=>{const m=Math.round((Date.now()-tm(r))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+function count(key,list){const c={};for(const r of rows)for(const v of[].concat(r[key]||[]))if(v!=='')c[v]=(c[v]||0)+1;return(list||Object.keys(c)).map(k=>[k,c[k]||0])}
+const bars=(arr,max)=>{max=max||Math.max(1,...arr.map(a=>a[1]));return arr.map(([k,n])=>`<div class="bar"><span>${esc(SV.short(k))}</span><i style="width:${n?n/max*100:0}%"></i><em>${n}</em></div>`).join('')};
+function render(){const n=rows.length;$('sub').innerHTML=`<span class="live"></span>Live: updates as answers come in · Only you can see this`;
+  if(!n){$('main').innerHTML=`<div class="gate"><h2>No answers yet</h2><p>Send this link to the teachers:</p><p><b>${esc(SURVEY_URL)}</b></p><p>Answers will appear here as soon as they come in.</p></div>`;return}
+  const eases=rows.filter(r=>r.ease),avg=eases.length?(eases.reduce((s,r)=>s+r.ease,0)/eases.length).toFixed(1):'–';
+  const keep=rows.filter(r=>r.keep==='Definitely'||r.keep==='Probably').length,keepN=rows.filter(r=>r.keep).length;
+  const prob=rows.filter(r=>r.problems&&r.problems!=='no').length;
+  const all=SV.GROUPS.flatMap(g=>g[1]),used=count('used',all).sort((a,b)=>b[1]-a[1]),usedShown=showAll?used:used.filter(u=>u[1]).slice(0,10);
+  const pts={},firsts={};for(const r of rows)(r.top3||[]).forEach((w,i)=>{pts[w]=(pts[w]||0)+3-i;if(!i)firsts[w]=(firsts[w]||0)+1});
+  const rank=Object.entries(pts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const gridRow=([k,l])=>{const c={};let t=0;for(const r of rows){const v=(r.grid||{})[k];if(v){c[v]=(c[v]||0)+1;t++}}
+    return`<div class="stk"><span>${esc(l.replace(' on the toolbar','').replace('Adding your own questions to games','Adding own questions'))}</span><div title="${SV.GRIDOPT.map(o=>o[1]+': '+(c[o[0]]||0)).join(', ')}">${t?SV.GRIDOPT.map((o,i)=>c[o[0]]?`<b class="${'eohd'[i]}" style="width:${c[o[0]]/t*100}%"></b>`:'').join(''):''}</div></div>`};
+  const texts=[['liked','What they liked'],['confusing','Confusing'],['problemText','Problems'],['wishes','Wishes'],['other','Anything else']].map(([k,l])=>[k,l,rows.filter(r=>r[k])]);
+  const cur=texts.find(t=>t[0]===tab);
+  const who=r=>[r.name||'(no name)',(r.levels||[]).join(', '),(r.devices||[]).join(' + '),fmt(r)].filter(Boolean).map(esc).join(' · ');
+  $('main').innerHTML=`<div class="kpis">
+  <div class="k"><b>${n}</b><span>Response${n>1?'s':''} (latest ${ago(rows[0])})</span></div>
+  <div class="k"><b>${avg} / 5</b><span>Average ease of use</span></div>
+  <div class="k"><b>${keep} of ${keepN}</b><span>Would keep using it</span></div>
+  <div class="k"><b>${prob}</b><span>Reported a problem</span></div></div>
+  <div class="grid">
+  <div class="c"><h2>Widgets used (number of teachers)</h2>${bars(usedShown,n)}<div class="lg"><button class="lnk" id="sa">${showAll?'Show top 10 only':'Show all '+all.length}</button></div></div>
+  <div class="c"><h2>Most-used top 3 (1st = 3 pts, 2nd = 2, 3rd = 1)</h2>${rank.length?rank.map(([w,p],i)=>`<div class="rk"><span class="n">${i+1}</span>${esc(SV.short(w))}<span class="p">${p} pt${p===1?"":"s"}${firsts[w]?' · 1st for '+firsts[w]:''}</span></div>`).join(''):'<p class="empty">Nobody has picked a top 3 yet.</p>'}
+    <h2 class="m">Who answered</h2>${bars(count('levels',SV.LEVELS).filter(x=>x[1]),n)}${bars(count('devices',SV.DEVICES),n)}${bars(count('lessons',SV.LESSONS).map(([k,v])=>[k+' lesson'+(k==='1'?'':'s'),v]),n)}</div>
+  <div class="c"><h2>How easy were these?</h2>${SV.GRID.map(gridRow).join('')}<div class="lg"><span class="e"></span>Easy<span class="o"></span>OK<span class="h"></span>Hard<span class="d"></span>Didn't try</div></div>
+  <div class="c"><h2>Overall ease (1 = very confusing, 5 = very easy)</h2>${bars([5,4,3,2,1].map(k=>['Ease: '+k,rows.filter(r=>r.ease===k).length]))}
+    <h2 class="m">Students' response (5 = loved it)</h2>${bars([5,4,3,2,1].map(k=>['Students: '+k,rows.filter(r=>r.students===k).length]))}
+    <h2 class="m">Would keep using it</h2>${bars(count('keep',SV.KEEP))}
+    <h2 class="m">Problems</h2>${bars(SV.PROBLEMS.map(([k,l])=>[l,rows.filter(r=>r.problems===k).length]))}</div>
+  <div class="c full"><h2>Written answers</h2><div class="tabs">${texts.map(([k,l,a])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l} (${a.length})</button>`).join('')}</div>
+  ${cur[2].length?cur[2].map(r=>`<div class="ans">${esc(r[tab])}<small>${who(r)}${tab==='problemText'&&r.problems==='big'?' · <b>stopped them using it</b>':''}</small></div>`).join(''):'<p class="empty">No answers here yet.</p>'}</div></div>`;
+  $('sa').onclick=()=>{showAll=!showAll;render()};
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()})}
+$('cp').onclick=()=>copy(SURVEY_URL,'Survey link copied');
+$('so').onclick=()=>auth.signOut();
+$('xl').onclick=()=>{if(!rows.length)return toast('No answers yet');
+  const data=rows.slice().reverse().map(r=>{const o={'Sent':fmt(r),'Name':r.name||'','Levels':(r.levels||[]).join(', '),'Devices':(r.devices||[]).join(', '),'Lessons':r.lessons||'',
+    'Widgets used':(r.used||[]).join(', '),'Top 1':(r.top3||[])[0]||'','Top 2':(r.top3||[])[1]||'','Top 3':(r.top3||[])[2]||'','Liked':r.liked||'','Ease (1-5)':r.ease||''};
+    for(const[k,l]of SV.GRID)o[l]=(SV.GRIDOPT.find(x=>x[0]===(r.grid||{})[k])||['',''])[1];
+    Object.assign(o,{'Confusing':r.confusing||'','Problems':(SV.PROBLEMS.find(x=>x[0]===r.problems)||['',''])[1],'What happened':r.problemText||'','Students (1-5)':r.students||'','Wishes':r.wishes||'','Keep using':r.keep||'','Anything else':r.other||''});return o});
+  const ws=XLSX.utils.json_to_sheet(data),wb=XLSX.utils.book_new();ws['!cols']=Object.keys(data[0]).map(k=>({wch:/Liked|Confusing|happened|Wishes|else|Widgets/.test(k)?50:16}));
+  XLSX.utils.book_append_sheet(wb,ws,'Answers');XLSX.writeFile(wb,'Chalkline survey answers.xlsx')};
+}
+</script></body></html>

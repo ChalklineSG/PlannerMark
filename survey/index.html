@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chalkline: tell me what you think</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1ec;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#22302a}
+.hd{background:#24453a;color:#fff;padding:26px 22px 20px;border-bottom:6px solid #e8c547}.hd>div{max-width:780px;margin:0 auto}
+.hd h1{margin:0;font-size:26px}.hd p{margin:8px 0 0;opacity:.9;font-size:15px;line-height:1.45}
+.wrap{max-width:780px;margin:0 auto;padding:8px 14px 40px}
+.sec{background:#fff;border-radius:12px;padding:16px 20px;margin:16px 0;box-shadow:0 1px 3px #0002}
+.sec h2{margin:0 0 4px;font-size:19px;color:#24453a}.sec h2 span{color:#e0a800;margin-right:4px}
+.q{margin:18px 0 6px;font-weight:600;font-size:15px}.q small{font-weight:400;color:#6a7a72}.q.bad{color:#b3261e}.q.bad:after{content:"  Please answer this one";font-weight:400;font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}.opts label{display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 0}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:#24453a;margin:0}
+.grp{font-size:12.5px;font-weight:700;color:#24453a;text-transform:uppercase;letter-spacing:.6px;margin:12px 0 4px}
+textarea,input[type=text]{width:100%;border:1.5px solid #c5cec9;border-radius:8px;background:#fafbfa;font:inherit;font-size:15px;padding:8px 10px}textarea{min-height:76px;resize:vertical}input[type=text]{max-width:440px}
+textarea:focus,input:focus{outline:2px solid #e8c547;border-color:#24453a}
+.scale{display:flex;align-items:center;gap:8px;font-size:13px;color:#555;flex-wrap:wrap}.scale button{width:40px;height:40px;border:1.5px solid #9aa9a1;border-radius:50%;background:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer}.scale button.on{background:#24453a;border-color:#24453a;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1.5px solid #c5cec9;border-radius:18px;padding:7px 14px;font:inherit;font-size:14px;background:#fafbfa;cursor:pointer}
+.chips button.on{background:#24453a;color:#fff;border-color:#24453a}.chips i{font-style:normal;display:inline-block;background:#e8c547;color:#24453a;border-radius:50%;width:20px;height:20px;text-align:center;font-weight:700;font-size:12px;line-height:20px;margin-right:6px}
+.none{font-size:14px;color:#7a8a82;font-style:italic}
+table{border-collapse:collapse;font-size:14px;width:100%}td,th{padding:6px 6px;text-align:center}td:first-child{text-align:left}th{font-weight:600;color:#555;font-size:12.5px}tr:nth-child(even) td{background:#f4f6f4}
+.send{display:block;margin:10px auto 0;background:#24453a;color:#fff;border:0;padding:13px 34px;border-radius:26px;font:inherit;font-weight:600;font-size:16px;cursor:pointer}.send:disabled{opacity:.6}
+.err{color:#b3261e;text-align:center;font-size:14px;min-height:20px;margin-top:8px}
+.thanks{text-align:center;padding:40px 20px}.thanks h2{font-size:24px;color:#24453a}.thanks a{color:#24453a}
+@media(max-width:560px){td:first-child{font-size:13px}th{font-size:11px}}
+</style></head><body>
+<div class="hd"><div><h1>Chalkline: tell me what you think</h1>
+<p>Thank you for trying Chalkline (version 39) in your lessons. This takes about 5 minutes. Only the starred questions need an answer, and you can skip anything else.</p></div></div>
+<div class="wrap"><form id="f" novalidate></form>
+<div class="sec thanks" id="done" hidden><h2>Thank you!</h2><p>Your answers have been sent. They'll help make Chalkline better.</p><p><a href="#" id="again">Fill it in again</a></p></div></div>
+<script src="../vendor/firebase-app-compat.js"></script>
+<script src="../vendor/firebase-firestore-compat.js"></script>
+<script src="../config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const box=(name,vals,type='checkbox')=>`<div class="opts">${vals.map(v=>{const[val,lab]=Array.isArray(v)?v:[v,v];return`<label><input type="${type}" name="${name}" value="${esc(val)}">${esc(lab)}</label>`}).join('')}</div>`;
+const scale=(name,lo,hi)=>`<div class="scale" data-scale="${name}">${lo} ${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')} ${hi}</div>`;
+const Q=(id,text,req,hint='')=>`<div class="q" id="q_${id}">${text}${req?' *':''}${hint?` <small>${hint}</small>`:''}</div>`;
+$('f').innerHTML=`
+<div class="sec"><h2><span>1</span>About you</h2>
+${Q('name','Your name',0,'(optional)')}<input type="text" name="name" maxlength="80" autocomplete="name">
+${Q('levels','Which levels did you use it with?',1)}${box('levels',SV.LEVELS)}
+${Q('devices','What did you use it on?',1)}${box('devices',SV.DEVICES)}
+${Q('lessons','Roughly how many lessons did you use it in?',1)}${box('lessons',SV.LESSONS,'radio')}</div>
+<div class="sec"><h2><span>2</span>What you used</h2>
+${Q('used','Which widgets and features did you use?',1,'Tick all that apply')}
+${SV.GROUPS.map(([g,list])=>`<div class="grp">${g}</div>${box('used',list)}`).join('')}
+${Q('top3','Which three did you use the most?',0,'Tap up to 3. Only the ones you ticked above appear here.')}<div class="chips" id="chips"></div>
+${Q('liked','What did you like most about Chalkline?',1)}<textarea name="liked" maxlength="3000"></textarea></div>
+<div class="sec"><h2><span>3</span>Ease of use</h2>
+${Q('ease','Overall, how easy was Chalkline to use?',1)}${scale('ease','Very confusing','Very easy')}
+${Q('grid','How easy were these?')}<table><tr><th></th>${SV.GRIDOPT.map(o=>`<th>${o[1]}</th>`).join('')}</tr>
+${SV.GRID.map(([k,l])=>`<tr><td>${esc(l)}</td>${SV.GRIDOPT.map(o=>`<td><input type="radio" name="g_${k}" value="${o[0]}" aria-label="${esc(l)}: ${o[1]}"></td>`).join('')}</tr>`).join('')}</table>
+${Q('confusing','Was anything confusing? Which part, and what did you expect to happen?')}<textarea name="confusing" maxlength="3000"></textarea></div>
+<div class="sec"><h2><span>4</span>Problems</h2>
+${Q('problems','Did you run into any problems or bugs?',1)}${box('problems',SV.PROBLEMS,'radio')}
+${Q('problemText','If yes, what happened?',0,'What were you doing, what went wrong, and which device and browser?')}<textarea name="problemText" maxlength="3000"></textarea>
+${Q('students','How did your students respond?')}${scale('students','Not interested','Loved it')}</div>
+<div class="sec"><h2><span>5</span>What's next</h2>
+${Q('wishes','What widgets or features would you like to see?',1)}<textarea name="wishes" maxlength="3000"></textarea>
+${Q('keep','Would you keep using Chalkline in your lessons?')}${box('keep',SV.KEEP,'radio')}
+${Q('other',"Anything else you'd like to tell me?")}<textarea name="other" maxlength="3000"></textarea>
+<button class="send" id="send">Send my answers</button><div class="err" id="err"></div></div>`;
+const f=$('f'),sc={},top=[];
+f.querySelectorAll('[data-scale]').forEach(el=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sc[el.dataset.scale]=+b.dataset.n;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}));
+const vals=n=>[...f.querySelectorAll(`[name="${n}"]:checked`)].map(i=>i.value),val=n=>{const i=f.querySelector(`[name="${n}"]:checked`);return i?i.value:''},txt=n=>f.elements[n].value.trim();
+function chips(){const used=vals('used');for(let i=top.length-1;i>=0;i--)if(!used.includes(top[i]))top.splice(i,1);
+  $('chips').innerHTML=used.length?used.map(u=>{const k=top.indexOf(u);return`<button type="button" class="${k>=0?'on':''}" data-v="${esc(u)}">${k>=0?`<i>${k+1}</i>`:''}${esc(SV.short(u))}</button>`}).join(''):'<span class="none">Tick some widgets above first.</span>'}
+f.addEventListener('change',e=>{if(e.target.name==='used')chips()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v,k=top.indexOf(v);if(k>=0)top.splice(k,1);else if(top.length<3)top.push(v);chips()});
+chips();
+let db=null;try{firebase.initializeApp(window.PLANNER_FIREBASE_CONFIG);db=firebase.firestore();if(localStorage.getItem('sv.emu'))db.useEmulator('127.0.0.1',8080)}catch(e){}
+f.addEventListener('submit',async e=>{e.preventDefault();
+  const r={survey:SV.ID,v:1,name:txt('name'),levels:vals('levels'),devices:vals('devices'),lessons:val('lessons'),used:vals('used'),top3:top.slice(),liked:txt('liked'),
+    ease:sc.ease||0,grid:Object.fromEntries(SV.GRID.map(([k])=>[k,val('g_'+k)]).filter(x=>x[1])),confusing:txt('confusing'),problems:val('problems'),problemText:txt('problemText'),
+    students:sc.students||0,wishes:txt('wishes'),keep:val('keep'),other:txt('other')};
+  const miss=[['levels',!r.levels.length],['devices',!r.devices.length],['lessons',!r.lessons],['used',!r.used.length],['liked',!r.liked],['ease',!r.ease],['problems',!r.problems],['wishes',!r.wishes]].filter(x=>x[1]).map(x=>x[0]);
+  f.querySelectorAll('.q.bad').forEach(q=>q.classList.remove('bad'));miss.forEach(m=>$('q_'+m).classList.add('bad'));
+  if(miss.length){$('err').textContent='A few starred questions still need an answer.';$('q_'+miss[0]).scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(!db){$('err').textContent="Couldn't connect. Please check your internet and try again.";return}
+  $('send').disabled=true;$('err').textContent='Sending…';
+  try{r.at=firebase.firestore.FieldValue.serverTimestamp();await db.collection(SV.COL).add(r);f.hidden=true;$('done').hidden=false;scrollTo(0,0);try{localStorage.setItem('sv.sent.'+SV.ID,'1')}catch(e){}}
+  catch(err){$('send').disabled=false;$('err').textContent="Sorry, that didn't send. Please try again in a moment."+(err&&err.code?` (${err.code})`:'');}
+});
+$('again').onclick=e=>{e.preventDefault();location.reload()};
+}
+</script></body></html>
