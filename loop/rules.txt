@@ -1,0 +1,37 @@
+    // ---- The Loop (student announcements) ----
+    function loopOwner() { return request.auth != null && request.auth.uid == '__UID__'; }
+    function loopStudent(sid) { return exists(/databases/$(database)/documents/loopStu/$(sid)); }
+    match /loopCfg/{id} { allow read: if true; allow write: if loopOwner(); }
+    match /loopPosts/{id} { allow read: if true; allow write: if loopOwner(); }
+    match /loopStu/{sid} { allow get: if true; allow list, write: if loopOwner(); }
+    match /loopMsg/{sid}/loopm/{mid} {
+      allow read: if loopOwner() || loopStudent(sid);
+      allow create: if loopOwner() || (loopStudent(sid) && request.resource.data.from == 's' && request.resource.data.seen == false);
+      allow update, delete: if loopOwner();
+    }
+    match /{path=**}/loopm/{mid} { allow read: if loopOwner(); }
+    match /loopSubs/{sid}/loopd/{did} {
+      allow create, update: if loopOwner() || (loopStudent(sid) && request.resource.data.sid == sid);
+      allow read, delete: if loopOwner();
+    }
+    match /{path=**}/loopd/{did} { allow read: if loopOwner(); }
+    match /loopFiles/{fid} {
+      allow get: if fid.size() >= 20;
+      allow create: if fid.size() >= 20 && request.resource.data.n <= 40;
+      allow update, delete: if loopOwner();
+      match /c/{n} {
+        allow get: if fid.size() >= 20;
+        allow create: if fid.size() >= 20 && request.resource.data.d is string && request.resource.data.d.size() < 1000000;
+        allow update, delete: if loopOwner();
+      }
+    }
+    match /loopRep/{rid} {
+      allow get: if loopOwner() || (resource.data.exp > request.time);
+      allow update: if loopOwner() || (resource.data.exp > request.time && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['opened']));
+      allow list, create, delete: if loopOwner();
+    }
+    match /loopOut/{sec}/{kind}/{id} {
+      allow create: if loopOwner() || (sec.size() >= 32 && kind in ['dead', 'hb']);
+      allow read, update, delete: if loopOwner() || sec.size() >= 32;
+    }
+    // ---- end of The Loop ----
