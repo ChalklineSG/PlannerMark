@@ -174,7 +174,7 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
 .fl b{font-size:16px}.fl small{display:block;color:var(--mute);font-size:13px}
 .fl .pr{float:right;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--acc2)}
 .fl .pr.ok{background:color-mix(in srgb,#16a34a 22%,var(--panel))}
-.fcl{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink);border-bottom:2px solid var(--line);padding-bottom:4px;margin-top:18px}.fcl span+span{color:var(--mute);font-size:11.5px}
+.fcl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px;font-weight:800;color:var(--ink);border-bottom:2px solid var(--line);padding-bottom:4px;margin:20px 0 8px}.fcl span+span{color:var(--mute);font-size:12px;font-weight:600}.cw{display:inline-block;min-width:70px;color:#2d5fa8}
 .pic{display:grid;gap:6px;justify-items:start}.picb{display:flex;flex-wrap:wrap;gap:6px}
 .fhe{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lnk{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;padding:0}
 .fh{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 0 6px}
@@ -758,7 +758,8 @@ function renderFb(force){
       const dk=o=>{const d=parse(o.ds).getDay();return((d+6)%7)*1440+mins(o.c.start)};
       const rel=ds=>ds===today?'Today':ds===ymd(addD(now,-1))?'Yesterday':fmtD(ds);
       for(const os of Object.values(by).sort((x,y)=>dk(x[0])-dk(y[0])||x[0].c.name.localeCompare(y[0].c.name))){const c=os[0].c,todo=os.filter(o=>{const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds);return!d||r.inc.filter(x=>filled((d.e||{})[x])).length<r.inc.length}).length;
-        h+=`<div class="fh fcl"><span>${esc(c.name)}</span><span>${todo?todo+' to do':'All done ✓'}</span></div>`+os.map(o=>lessonBtn(o,rel(o.ds))).join('')}
+        os.sort((x,y)=>x.ds.localeCompare(y.ds));
+        h+=`<div class="fcl"><span>${esc(clsLabel(c,os[0].ds))}</span><span>${todo?todo+' to do':'All done ✓'}</span></div>`+os.map(o=>lessonBtn(o,'row')).join('')}
       if(!n)h+=`<div class="empty">No recent lessons yet. Lessons show up here once a class in your timetable has a class list tagged to it (open the class and pick its list).</div>`}
     el.innerHTML=`<div class="bar"><h2>Feedback</h2></div><p class="meta" style="margin-top:-6px">Pick a lesson to give feedback for each student.</p>
       <label style="max-width:260px;margin-bottom:8px">Show another date<input type="date" id="fbDate" value="${fbDate}"></label>${fbDate?'<button class="btn" data-fa="recent" style="margin-bottom:8px">Back to recent lessons</button>':''}${h}`;
@@ -773,8 +774,10 @@ function renderFb(force){
   h+=r.out.map(s=>`<div class="fs ab"><div class="nm"><b>${esc(s)}</b><span class="meta">absent</span></div></div>`).join('');
   el.innerHTML=h;
 }
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function clsLabel(c,ds){let t=c.name;if(!/\b(mon|tue|wed|thu|fri|sat|sun)/i.test(t))t=DAYS[parse(ds).getDay()]+' '+t;if(!/\d\s*(am|pm)\b|\d:\d\d/i.test(t))t+=' '+fmtT(c.start);return t}
 function lessonBtn(o,dl){const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds),n=d?r.inc.filter(s=>filled((d.e||{})[s])).length:0;
-  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span><b>${dl?esc(dl):esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)}${dl?'':' · '+esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small></button>`}
+  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span>${dl==='row'?(()=>{const t=cycleOf(o.c,o.ds),x=parse(o.ds);return `<b><span class="cw">${t||''}</span>${x.getDate()} ${MON[x.getMonth()]}${o.ds===ymd(new Date())?' <span class="meta">· today</span>':''}</b>`+(d&&d.comps&&d.comps.length?`<small>${esc(d.comps.join(', '))}</small>`:'')})():`<b>${esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small>`}</button>`}
 function stuCard(s){const d=fbDraft,e=d.e[s]||{},sc=e.sc||{},tg=e.tags||[];
   const tags=[...allTags(),...tg.filter(t=>!allTags().includes(t))];
   return `<div class="nm"><b data-fa="stu" data-s="${esc(s)}">${esc(s)}</b><span class="fsv${fbPend.has(s)?' p':''}">${fbPend.has(s)?'saving…':filled(e)?'✓ saved':''}</span></div>
