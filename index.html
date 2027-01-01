@@ -601,7 +601,7 @@ function slotAt(x,y){const cols=[...$('grid').querySelectorAll('.col')];if(!cols
 async function moveOne(src,nd,s,e2){const c=classes[src.id];if(!c)return;
   try{if(c.type==='once'){await db.doc('classes/'+src.id).update({date:nd,start:hm(s),end:hm(e2)})}
   else{const skips=[...new Set([...(c.skips||[]),src.ds])];await db.doc('classes/'+src.id).update({skips});
-    const n={...c,type:'once',date:nd,start:hm(s),end:hm(e2),movedFrom:src.ds,skips:[]};delete n.day;delete n.from;delete n.until;
+    const n={...c,type:'once',date:nd,start:hm(s),end:hm(e2),movedFrom:src.ds,movedId:src.id,skips:[]};delete n.day;delete n.from;delete n.until;
     await db.collection('classes').doc().set(n)}
   toast('Moved to '+fmtD(nd)+', '+fmtT(hm(s)))}catch(err){toast('Could not move: '+(err.code||err))}}
 async function moveAll(src,nd,s,e2){try{await db.doc('classes/'+src.id).update({day:parse(nd).getDay(),start:hm(s),end:hm(e2)});toast('Moved every week')}catch(err){toast('Could not move')}}
@@ -642,7 +642,7 @@ function paintPaste(){for(const b of $('pasteType').children)b.setAttribute('ari
 $('pasteType').onclick=e=>{const b=e.target.closest('button');if(b){pasteType=b.dataset.t;paintPaste()}};
 $('pasteX').onclick=endPaste;
 async function pasteAt(ds,m){if(!clip||!db)return;const dur=mins(clip.end)-mins(clip.start);
-  const n={...clip,start:hm(m),end:hm(m+dur),skips:[],since:ymd(new Date())};delete n.movedFrom;delete n.date;delete n.day;delete n.from;delete n.until;
+  const n={...clip,start:hm(m),end:hm(m+dur),skips:[],since:ymd(new Date())};delete n.movedFrom;delete n.movedId;delete n.date;delete n.day;delete n.from;delete n.until;
   if(pasteType==='weekly'){n.type='weekly';n.day=parse(ds).getDay();n.from=ds;n.until=''}else{n.type='once';n.date=ds}
   try{await db.collection('classes').doc().set(n);toast('Pasted on '+fmtD(ds)+', '+fmtT(hm(m)))}catch(err){toast('Could not paste')}}
 // quick add: drag a chip from the tray, or drag on empty space to draw an event
@@ -754,10 +754,10 @@ function renderFb(force){
   if(!fbSel){
     const now=new Date(),nm=now.getHours()*60+now.getMinutes(),today=ymd(now);let h='';
     if(fbDate){const os=lessonsOn(fbDate);h+=`<div class="fh">${fmtD(fbDate)}</div>`+(os.length?os.map(lessonBtn).join(''):'<div class="empty">No classes with a class list on this day.</div>')}
-    else{const by={};let n=0;for(let i=0;i<21;i++){const ds=ymd(addD(now,-i));let os=lessonsOn(ds);if(i===0)os=os.filter(o=>mins(o.c.start)<=nm+60);for(const o of os){(by[o.id]=by[o.id]||[]).push(o);n++}}
-      const dk=o=>{const d=parse(o.ds).getDay();return((d+6)%7)*1440+mins(o.c.start)};
+    else{const by={};let n=0;for(let i=0;i<21;i++){const ds=ymd(addD(now,-i));let os=lessonsOn(ds);if(i===0)os=os.filter(o=>mins(o.c.start)<=nm+60);for(const o of os){const k=homeOf(o.id);(by[k]=by[k]||[]).push(o);n++}}
+      const hc=o=>classes[homeOf(o.id)]||o.c,dk=o=>{const c=hc(o),d=c.type==='weekly'&&c.day!=null?c.day:parse(o.ds).getDay();return((d+6)%7)*1440+mins(c.start)};
       const rel=ds=>ds===today?'Today':ds===ymd(addD(now,-1))?'Yesterday':fmtD(ds);
-      for(const os of Object.values(by).sort((x,y)=>dk(x[0])-dk(y[0])||x[0].c.name.localeCompare(y[0].c.name))){const c=os[0].c,todo=os.filter(o=>{const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds);return!d||r.inc.filter(x=>filled((d.e||{})[x])).length<r.inc.length}).length;
+      for(const os of Object.values(by).sort((x,y)=>dk(x[0])-dk(y[0])||hc(x[0]).name.localeCompare(hc(y[0]).name))){const c=hc(os[0]),todo=os.filter(o=>{const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds);return!d||r.inc.filter(x=>filled((d.e||{})[x])).length<r.inc.length}).length;
         os.sort((x,y)=>x.ds.localeCompare(y.ds));
         h+=`<div class="fcl"><span>${esc(clsLabel(c,os[0].ds))}</span><span>${todo?todo+' to do':'All done ✓'}</span></div>`+os.map(o=>lessonBtn(o,'row')).join('')}
       if(!n)h+=`<div class="empty">No recent lessons yet. Lessons show up here once a class in your timetable has a class list tagged to it (open the class and pick its list).</div>`}
@@ -775,9 +775,13 @@ function renderFb(force){
   el.innerHTML=h;
 }
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function clsLabel(c,ds){let t=c.name;if(!/\b(mon|tue|wed|thu|fri|sat|sun)/i.test(t))t=DAYS[parse(ds).getDay()]+' '+t;if(!/\d\s*(am|pm)\b|\d:\d\d/i.test(t))t+=' '+fmtT(c.start);return t}
+// a rescheduled one-off lesson belongs to its regular weekly class
+function homeOf(id){const c=classes[id];if(!c||c.type!=='once'||!c.list)return id;if(c.movedId&&classes[c.movedId])return c.movedId;
+  const w=Object.entries(classes).filter(([k,x])=>k!==id&&x.type==='weekly'&&x.list===c.list&&catOf(x)==='Class');if(!w.length)return id;
+  const m=w.find(([,x])=>c.movedFrom&&(x.skips||[]).includes(c.movedFrom))||w.find(([,x])=>(x.skips||[]).some(d=>Math.abs(parse(d)-parse(c.date))<7*864e5))||w[0];return m[0]}
+function clsLabel(c,ds){let t=c.name;if(!/\b(mon|tue|wed|thu|fri|sat|sun)/i.test(t))t=DAYS[c.type==='weekly'&&c.day!=null?c.day:parse(ds).getDay()]+' '+t;if(!/\d\s*(am|pm)\b|\d:\d\d/i.test(t))t+=' '+fmtT(c.start);return t}
 function lessonBtn(o,dl){const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds),n=d?r.inc.filter(s=>filled((d.e||{})[s])).length:0;
-  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span>${dl==='row'?(()=>{const t=cycleOf(o.c,o.ds),x=parse(o.ds);return `<b><span class="cw">${t||''}</span>${x.getDate()} ${MON[x.getMonth()]}${o.ds===ymd(new Date())?' <span class="meta">· today</span>':''}</b>`+(d&&d.comps&&d.comps.length?`<small>${esc(d.comps.join(', '))}</small>`:'')})():`<b>${esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small>`}</button>`}
+  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span>${dl==='row'?(()=>{const t=cycleOf(o.c,o.ds),x=parse(o.ds);return `<b><span class="cw">${t||''}</span>${x.getDate()} ${MON[x.getMonth()]}${o.ds===ymd(new Date())?' <span class="meta">· today</span>':''}${homeOf(o.id)!==o.id?` <span class="meta">· rescheduled, ${DAYS[x.getDay()]} ${fmtT(o.c.start)}</span>`:''}</b>`+(d&&d.comps&&d.comps.length?`<small>${esc(d.comps.join(', '))}</small>`:'')})():`<b>${esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small>`}</button>`}
 function stuCard(s){const d=fbDraft,e=d.e[s]||{},sc=e.sc||{},tg=e.tags||[];
   const tags=[...allTags(),...tg.filter(t=>!allTags().includes(t))];
   return `<div class="nm"><b data-fa="stu" data-s="${esc(s)}">${esc(s)}</b><span class="fsv${fbPend.has(s)?' p':''}">${fbPend.has(s)?'saving…':filled(e)?'✓ saved':''}</span></div>
