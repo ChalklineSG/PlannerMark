@@ -59,7 +59,11 @@ select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;b
 .itb b{display:block;font-size:15px}.itb span{display:block;font-size:13px;color:var(--muted)}.ita{display:flex;gap:6px;margin-top:6px}
 .it.dn .itb b{text-decoration:line-through;color:var(--muted)}.it.dn .itdot{background:var(--green);border-color:var(--green)}.it.dn .itt{color:var(--muted)}
 .it.nx .itdot{background:var(--accent);box-shadow:0 0 0 4px var(--accent2)}.it.nx .itb b{color:var(--accent)}
-.tabs button{flex:1;background:transparent;color:var(--muted);padding:10px}.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0001}
+.pbar{height:8px;background:#eee;border-radius:9px;margin:10px 0 6px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .3s}
+.psec{border-top:1px solid #f0efec;padding:4px 0}.psec summary{display:flex;justify-content:space-between;padding:9px 0;cursor:pointer;list-style:none}.psec summary span{color:var(--muted);font-weight:700;font-size:13px}
+.pit{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:14px}.pit input{width:21px;height:21px;accent-color:var(--green);flex-shrink:0;margin:0}.pit span{flex:1}.pit.dn span{text-decoration:line-through;color:var(--muted)}
+.px{background:none;color:#c9c6bf;padding:0 4px;font-size:13px}
+.tabs button{flex:1;background:transparent;color:var(--muted);padding:10px 2px;font-size:13.5px;white-space:nowrap}.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0001}
 .script p{margin:0 0 9px;font-size:14px}.script .say{background:#f6f4ff;border-left:3px solid var(--accent);padding:8px 10px;border-radius:0 9px 9px 0}
 .script .dir{color:var(--muted);font-style:italic;font-size:13px}.script h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .hint{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:14px}.hint input{width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;margin-top:1px}.hint.used span{color:var(--muted);text-decoration:line-through}
@@ -93,7 +97,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
     <div class="stat"><strong id="cashTotal">$0</strong><span>CASH LEFT</span></div>
     <div class="stat"><strong id="missionCount">0</strong><span>MISSIONS CLEARED</span></div>
   </section>
-  <nav class="tabs"><button id="tbM" class="on">🎯 Missions</button><button id="tbA">🔨 Auction</button><button id="tbI">🗓️ Itinerary</button></nav>
+  <nav class="tabs"><button id="tbM" class="on">🎯 Missions</button><button id="tbA">🔨 Auction</button><button id="tbI">🗓️ Itinerary</button><button id="tbP">✅ Prep</button></nav>
   <div id="tabM">
   <section class="panel">
     <h2>👥 Guest mission cards</h2>
@@ -120,6 +124,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
         <div class="row2"><button class="primary" id="itAdd">Add to timeline</button><button class="secondary hidden" id="itCancel">Cancel</button></div>
       </div>
     </section>
+  </div>
+  <div id="tabP" class="hidden">
+    <section class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">✅ Party prep</h2><b id="prepCount" class="reward"></b></div><div class="pbar"><i id="prepBar"></i></div><div id="prepList"></div></section>
+    <section class="panel"><h2>➕ Add a task</h2><div class="salebox" style="margin-top:0"><input type="text" id="prepText" placeholder="e.g. Buy balloons"><div class="row2"><select id="prepSec"></select><button class="primary" id="prepAdd">Add</button></div></div></section>
   </div>
   <div id="tabA" class="hidden">
     <section class="panel script"><details><summary><b>🎙️ Opening script</b></summary><div id="openScript" style="margin-top:10px"></div></details></section>
@@ -186,7 +194,7 @@ function summary(g){const p=done(g).map(m=>m.name);if(g.don)p.push('Double or No
 
 const openSet=new Set();
 function kcRow(g){const n=Math.min(3,g.songs||0);return `<div class="kc"><span class="kcl">🎤 Songs sung</span><span class="kcd">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span><button type="button" class="kcb" data-kc="-1" data-g="${g.id}" ${n<=0?'disabled':''} aria-label="One fewer song">−</button><b class="kcn">${n}/3</b><button type="button" class="kcb" data-kc="1" data-g="${g.id}" ${n>=3?'disabled':''} aria-label="One more song">+</button></div>`}
-const TABS=[['tbM','tabM'],['tbA','tabA'],['tbI','tabI']];
+const TABS=[['tbM','tabM'],['tbA','tabA'],['tbI','tabI'],['tbP','tabP']];
 TABS.forEach(([b,t])=>$(b).onclick=()=>TABS.forEach(([b2,t2])=>{$(b2).classList.toggle('on',b2===b);$(t2).classList.toggle('hidden',t2!==t)}));
 let itEdit=null;
 function itArr(){return Object.entries(state.itinerary||{}).map(([id,e])=>({id,...e})).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||(a.at||0)-(b.at||0))}
@@ -206,7 +214,15 @@ function viewUrl(){return state.viewId?new URL('view/?v='+state.viewId,location.
 function buildView(){const gs=guestArr();return {missions:missions.map(m=>({id:m.id,name:m.name,desc:m.desc,pay:m.pay})),awards:AWARDS.map(a=>({name:a.name,pay:a.pay,winner:state.winners&&state.guests[state.winners[a.k]]?state.guests[state.winners[a.k]].name:''})),
  votingOpen:!!state.votingOpen,guests:gs.map(g=>({name:g.name,total:total(g),done:done(g).map(m=>m.id),songs:Math.min(3,g.songs||0),don:g.don||''})),itinerary:itArr().map(e=>({time:e.time||'',title:e.title,note:e.note||'',done:!!e.done}))}}
 function pushView(){if(!viewRef)return;clearTimeout(viewT);viewT=setTimeout(()=>{const v=JSON.stringify(buildView());if(v===lastView)return;lastView=v;viewRef.set({...JSON.parse(v),updated:Date.now()}).catch(()=>{lastView=''})},700)}
-function render(){renderItin();try{renderVotes()}catch(e){}try{if(state.viewId&&viewRef)pushView()}catch(e){}
+const PREP_DEFAULT={"p01": {"text": "Print and cut out the Supra Dollars ($50 per guest, e.g. 44 × $10 and 22 × $5, plus spares)", "sec": "Print and cut", "order": 1, "done": false}, "p02": {"text": "Print and cut the Side Hustle Cards (11 named + 1 blank)", "sec": "Print and cut", "order": 2, "done": false}, "p03": {"text": "Print, cut and fold the six folded bag cards (Lot 1 to 6)", "sec": "Print and cut", "order": 3, "done": false}, "p04": {"text": "Print the Perspective poster (penguin) at 100% scale", "sec": "Print and cut", "order": 4, "done": false}, "p05": {"text": "Print the Dubious Financial Advice sheet", "sec": "Print and cut", "order": 5, "done": false}, "p06": {"text": "Optional: print the flat reveal cards as a host cheat sheet", "sec": "Print and cut", "order": 6, "done": false}, "p07": {"text": "Buy 6 matching gift bags", "sec": "Shopping", "order": 7, "done": false}, "p08": {"text": "Buy tissue paper to hide what's in each bag", "sec": "Shopping", "order": 8, "done": false}, "p09": {"text": "Buy double-sided tape or glue dots for the bag cards", "sec": "Shopping", "order": 9, "done": false}, "p10": {"text": "Get a S$1 coin for the Millionaire Starter Pack", "sec": "Shopping", "order": 10, "done": false}, "p11": {"text": "Get a deck of playing cards for Double or Nothing", "sec": "Shopping", "order": 11, "done": false}, "p12": {"text": "Buy paper and markers for Picasso's Masterpiece", "sec": "Shopping", "order": 12, "done": false}, "p13": {"text": "Gift bag 1, Caffeine Collection: coffee sachets, tea bags, hot chocolate, biscuits, mug", "sec": "Gift bags", "order": 13, "done": false}, "p14": {"text": "Gift bag 2, Empty Promise: the Perspective poster", "sec": "Gift bags", "order": 14, "done": false}, "p15": {"text": "Gift bag 3, Essential Luxury: premium toilet paper", "sec": "Gift bags", "order": 15, "done": false}, "p16": {"text": "Gift bag 4, Spa Day: sheet masks, hand cream, bath bomb, scented candle, lip balm", "sec": "Gift bags", "order": 16, "done": false}, "p17": {"text": "Gift bag 5, Millionaire Starter Pack: S$1 coin taped to the advice sheet", "sec": "Gift bags", "order": 17, "done": false}, "p18": {"text": "Gift bag 6, Snack Attack: chips, chocolate, gummies, Pocky, crackers", "sec": "Gift bags", "order": 18, "done": false}, "p19": {"text": "Stick each Lot card on the matching bag (check twice)", "sec": "Gift bags", "order": 19, "done": false}, "p20": {"text": "Make all six bags look about the same size", "sec": "Gift bags", "order": 20, "done": false}, "p21": {"text": "Karaoke: mic, screen and playlist from the song form", "sec": "Mission equipment", "order": 21, "done": false}, "p22": {"text": "Giant Rubik's Cube", "sec": "Mission equipment", "order": 22, "done": false}, "p23": {"text": "Check with Helena that the piano is free", "sec": "Mission equipment", "order": 23, "done": false}, "p24": {"text": "Pico Park set up and World 2, Level 3 tested", "sec": "Mission equipment", "order": 24, "done": false}, "p25": {"text": "Jenga set on a flat table", "sec": "Mission equipment", "order": 25, "done": false}, "p26": {"text": "Picture Perfect: movie poster ideas and simple props", "sec": "Mission equipment", "order": 26, "done": false}, "p27": {"text": "Paper and markers for the duck drawing; brief Helena", "sec": "Mission equipment", "order": 27, "done": false}, "p28": {"text": "Deck of cards ready for Double or Nothing", "sec": "Mission equipment", "order": 28, "done": false}, "p29": {"text": "Send guests the karaoke song form link", "sec": "App and links", "order": 29, "done": false}, "p30": {"text": "Add the party timeline to the Itinerary tab", "sec": "App and links", "order": 30, "done": false}, "p31": {"text": "Open the tracker on both host phones and check it says Live", "sec": "App and links", "order": 31, "done": false}, "p32": {"text": "Send guests the scoreboard link", "sec": "App and links", "order": 32, "done": false}, "p33": {"text": "Plan when to open and close award voting", "sec": "App and links", "order": 33, "done": false}, "p34": {"text": "Tell guests the dress code", "sec": "On the day", "order": 34, "done": false}, "p35": {"text": "Clip $50 in Supra Dollars to each Side Hustle Card", "sec": "On the day", "order": 35, "done": false}, "p36": {"text": "Lay out the six bags in Lot order, out of reach", "sec": "On the day", "order": 36, "done": false}, "p37": {"text": "Have the Auction tab ready", "sec": "On the day", "order": 37, "done": false}, "p38": {"text": "Charge both phones", "sec": "On the day", "order": 38, "done": false}};
+const PREP_SECS=["Print and cut", "Shopping", "Gift bags", "Mission equipment", "App and links", "On the day"];
+function renderPrep(){const all=Object.entries(state.prep||{}).map(([id,e])=>({id,...e}));const done=all.filter(e=>e.done).length;
+ $('prepCount').textContent=done+' / '+all.length+' done';$('prepBar').style.width=(all.length?done/all.length*100:0)+'%';
+ const secs=[...PREP_SECS,...new Set(all.map(e=>e.sec).filter(x=>!PREP_SECS.includes(x)))];
+ $('prepList').innerHTML=secs.map(sec=>{const es=all.filter(e=>e.sec===sec).sort((a,b)=>(a.order||0)-(b.order||0));if(!es.length)return '';const d=es.filter(e=>e.done).length;
+  return `<details class="psec" ${d<es.length?'open':''}><summary><b>${esc(sec)}</b><span>${d}/${es.length}</span></summary>${es.map(e=>`<label class="pit ${e.done?'dn':''}"><input type="checkbox" data-prep="${e.id}" ${e.done?'checked':''}><span>${esc(e.text)}</span><button type="button" class="px" data-prepedit="${e.id}" aria-label="Edit">✎</button><button type="button" class="px" data-prepdel="${e.id}" aria-label="Delete">✕</button></label>`).join('')}</details>`}).join('');
+ const so=PREP_SECS.map(x=>`<option>${esc(x)}</option>`).join('');if($('prepSec').innerHTML!==so)$('prepSec').innerHTML=so}
+function render(){renderItin();try{renderPrep()}catch(e){}try{renderVotes()}catch(e){}try{if(state.viewId&&viewRef)pushView()}catch(e){}
  if(!state)return;
  const gs=guestArr();state.winners=state.winners||{};
  $('guestCount').textContent=gs.length;
@@ -401,6 +417,7 @@ function start(code){
   if(!s.exists){if(!s.metadata.fromCache){state=fresh();ref.set(state).catch(e=>setSync('Not saved: '+e.code,true))}return}
   state=s.data();state.guests=state.guests||{};state.winners=state.winners||{};
   if(!state.viewId&&!s.metadata.fromCache){const r=()=>Array.from({length:4},()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')).join('-');state.viewId='VIEW-'+r();upd({viewId:state.viewId})}
+  if(!state.prep&&!s.metadata.fromCache){state.prep=PREP_DEFAULT;upd({prep:PREP_DEFAULT})}
   if(state.viewId&&(!viewRef||viewRef.id!==state.viewId)){viewRef=fs.collection('partyTrackers').doc(state.viewId);
    voteRef=fs.collection('partyTrackers').doc(state.viewId.replace(/^VIEW/,'VOTE'));voteRef.onSnapshot(d=>{votes=(d.exists&&d.data().votes)||{};renderVotes()},()=>{})}
   render();
@@ -421,6 +438,11 @@ setInterval(()=>{if(!$('tabI').classList.contains('hidden'))renderItin()},60000)
 $('gvCopy').addEventListener('click',()=>{const u=viewUrl();if(!u){alert('The guest link is still being set up. Try again in a moment.');return}navigator.clipboard.writeText(u).then(()=>{$('gvCopy').textContent='Link copied!';setTimeout(()=>$('gvCopy').textContent='Copy guest link',1500)},()=>prompt('Copy this link:',u))});
 $('gvOpen').addEventListener('click',()=>{const u=viewUrl();if(u)window.open(u,'_blank')});
 $('voteBtn').addEventListener('click',()=>{state.votingOpen=!state.votingOpen;upd({votingOpen:state.votingOpen});render()});
+$('prepList').addEventListener('change',e=>{const id=e.target.dataset.prep;if(!id)return;const it=(state.prep||{})[id];if(!it)return;it.done=e.target.checked;upd({['prep.'+id+'.done']:it.done});render()});
+$('prepList').addEventListener('click',e=>{const ed=e.target.dataset.prepedit;if(ed){e.preventDefault();const it=(state.prep||{})[ed];if(!it)return;const t=prompt('Edit task',it.text);if(t===null||!t.trim())return;it.text=t.trim();upd({['prep.'+ed+'.text']:it.text});render();return}
+ const id=e.target.dataset.prepdel;if(!id)return;e.preventDefault();const it=(state.prep||{})[id];if(!it||!confirm('Delete “'+it.text+'”?'))return;delete state.prep[id];upd({['prep.'+id]:FV.delete()});render()});
+$('prepAdd').addEventListener('click',()=>{const t=$('prepText').value.trim();if(!t)return;const id='p'+Date.now().toString(36);const it={text:t,sec:$('prepSec').value,order:Date.now(),done:false};state.prep=state.prep||{};state.prep[id]=it;upd({['prep.'+id]:it});$('prepText').value='';render()});
+$('prepText').addEventListener('keydown',e=>{if(e.key==='Enter')$('prepAdd').click()});
 const code=getCode();if(code)start(code);else{$('gate').classList.remove('hidden');setSync('No code',true)}
 </script>
 </body>
