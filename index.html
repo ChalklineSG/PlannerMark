@@ -299,7 +299,7 @@ body[data-v=loop] main{grid-template-columns:minmax(0,1fr)}body[data-v=loop] #to
  <div id="cRange"><div class="row"><label>Starts from<input type="date" id="cFrom"></label><label id="cUntilL" hidden>Ends on<input type="date" id="cUntil"></label></div><label class="chk" style="margin-top:8px"><input type="checkbox" id="cNoEnd" checked> No end date</label></div>
  <div class="sw" id="cCol" aria-label="Colour"></div>
  <label class="chk" id="cCoverL"><input type="checkbox" id="cCover"> Cover class</label>
- <label class="chk" id="cTrL" hidden style="margin-left:26px"><input type="checkbox" id="cTr"> I need to claim transport for this cover</label>
+ <label class="chk" id="cTrL" hidden style="margin-left:26px"><input type="checkbox" id="cTr"> <span id="cTrT">I need to claim transport for this cover</span></label>
  <div id="cDrcL" hidden><label class="chk"><input type="checkbox" id="cDrc"> DRC</label><div class="row" id="cDrcR" hidden style="margin:6px 0 0 26px"><label>Term<select id="cDrcT"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option><option value="4">Term 4</option></select></label><label>Week<select id="cDrcW"><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option><option value="5">Week 5</option><option value="6">Week 6</option><option value="7">Week 7</option><option value="8">Week 8</option><option value="9">Week 9</option><option value="10">Week 10</option><option value="11">Week 11</option><option value="12">Week 12</option><option value="13">Week 13</option></select></label></div></div>
  <label class="chk" id="cMarkL"><input type="checkbox" id="cMark" checked> Add a marking task when the class ends</label>
  <div class="acts"><button type="button" class="btn ghost l" id="cDel" hidden>Delete</button><button type="button" class="btn" id="cSkip" hidden>Cancel this date only</button><button type="button" class="btn" id="cMove" hidden>Reschedule this date</button><button type="button" class="btn" id="cCopy" hidden>Copy</button><button type="button" class="btn" value="cancel" id="cClose">Close</button><button class="btn pri" id="cSave">Save</button></div>
@@ -389,12 +389,12 @@ function renderWeek(){
   const end=days[6];
   $('weekTitle').textContent=`${weekStart.getDate()} ${weekStart.toLocaleString('en-GB',{month:'short'})} – ${end.getDate()} ${end.toLocaleString('en-GB',{month:'short'})}`;
   const all=days.flatMap(d=>occOn(ymd(d)));
-  let lo=8*60,hi=21*60;for(const o of all){lo=Math.min(lo,Math.floor(mins(o.c.start)/60)*60);hi=Math.max(hi,Math.ceil(mins(o.c.end)/60)*60)}
+  let lo=9*60,hi=21*60+30;for(const o of all){if(o.c.cat==="Leave")continue;lo=Math.min(lo,Math.floor(mins(o.c.start)/60)*60);hi=Math.max(hi,Math.ceil(mins(o.c.end)/30)*30)}
   const PX=0.9,H=(hi-lo)*PX;G.lo=lo;G.hi=hi;G.PX=PX;
   let h='<div></div>'+days.map(d=>`<div class="dh${ymd(d)===today?' now':''}">${DAYS[d.getDay()]}<b>${d.getDate()}</b></div>`).join('');
   if(days.some(d=>allDay(ymd(d))))h+='<div class="adl">All day</div>'+days.map(d=>`<div class="ad">${allDay(ymd(d))}</div>`).join('');
   let lines='';for(let m=lo;m<=hi;m+=60)lines+=`<div class="hr" style="top:${(m-lo)*PX}px"></div>`;
-  h+=`<div class="hl" style="height:${H}px">${[...Array((hi-lo)/60+1)].map((_,i)=>`<span style="top:${i*60*PX}px">${fmtT(String((lo/60)+i)+':00')}</span>`).join('')}</div>`;
+  h+=`<div class="hl" style="height:${H}px">${[...Array(Math.floor((hi-lo)/60)+1)].map((_,i)=>`<span style="top:${i*60*PX}px">${fmtT(String((lo/60)+i)+':00')}</span>`).join('')}</div>`;
   const now=new Date(),nm=now.getHours()*60+now.getMinutes();
   h+=days.map(d=>{const ds=ymd(d);return `<div class="col${ds===today?' now':''}" data-ds="${ds}" style="height:${H}px">${lines}${ds===today&&nm>=lo&&nm<=hi?`<div class="nowline" style="top:${(nm-lo)*PX}px"></div>`:''}${occOn(ds).map(o=>`<button class="ev${o.skip?' skip':''}${o.leave||o.ph?' onlv':''}${o.c.draft?' draft':''}${mins(o.c.end)-mins(o.c.start)<40?' sm':''}" data-id="${esc(o.id)}" data-ds="${ds}" style="--c:${colOf(o.c)};top:${(mins(o.c.start)-lo)*PX}px;height:${Math.max(22,(mins(o.c.end)-mins(o.c.start))*PX-2)}px">${evLabel(o)}</button>`).join('')}</div>`}).join('');
   $('grid').innerHTML=h;
@@ -459,14 +459,16 @@ async function autoMark(){
     for(let i=0;i<=7;i++){
       const ds=ymd(addD(now,-i));
       for(const o of occOn(ds)){
-        const c=o.c;if(o.skip||o.leave||c.mark===false||catOf(c)!=='Class')continue;
+        const c=o.c;if(o.skip||o.leave)continue;
         if(c.since&&ds<c.since)continue;
         if(ds===today&&mins(c.end)>nm)continue;
+        const cat=catOf(c);
+        if(c.transport&&((cat==='Class'&&c.cover)||cat==='Meeting'||cat==='PD course')){const tid=('t_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
+          if(!todos[tid]&&!(await db.doc('todos/'+tid).get()).exists)await db.doc('todos/'+tid).set({text:'Claim transport'+(c.room?' to '+c.room:'')+' for '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+(cat==='Class'?' cover':''),due:trDue(ds),tag:'Admin',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()})
+          else if(todos[tid]&&!todos[tid].due&&!todos[tid].done)await db.doc('todos/'+tid).set({due:trDue(ds)},{merge:true})}
+        if(c.mark===false||cat!=='Class')continue;
         const id=('m_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
         const nt='Mark '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' work'+(c.cover?' (cover)':'');
-        if(c.cover&&c.transport){const tid=('t_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
-          if(!todos[tid]&&!(await db.doc('todos/'+tid).get()).exists)await db.doc('todos/'+tid).set({text:'Claim transport'+(c.room?' to '+c.room:'')+' for '+DAYS[parse(ds).getDay()]+' '+c.name+' '+fmtT(c.start)+' cover',due:trDue(ds),tag:'Admin',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()})
-          else if(todos[tid]&&!todos[tid].due&&!todos[tid].done)await db.doc('todos/'+tid).set({due:trDue(ds)},{merge:true})}
         if(todos[id])continue;
         const ref=db.doc('todos/'+id);const s=await ref.get();
         if(s.exists)continue;
@@ -562,7 +564,7 @@ function openClass(id,ds){
 function catUI(){const L=$('cCat').value==='Leave';if(L)setType('once');for(const i of['cType','cDayL','cRange','cTimes','cRoomL','cCol'])$(i).hidden=L||(i==='cDayL'&&cType!=='weekly')||(i==='cRange'&&cType!=='weekly');$('cDateL').hidden=!L&&cType!=='once';$('cDate2L').hidden=!L;$('cDateT').textContent=L?'From':'Date';if(L&&!$('cDate2').value)$('cDate2').value=$('cDate').value;
   $('cListL').hidden=!['Class','Stand-in'].includes($('cCat').value);if(typeof attUI==='function')attUI();
   const SI=$('cCat').value==='Stand-in';$('cStandR').hidden=!SI;$('cRoomT').textContent=SI?'Classroom':'Room or place';
-  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cDrcL').hidden=!k;$('cDrcR').hidden=!k||!$('cDrc').checked;$('cTrL').hidden=!k||!$('cCover').checked;$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave','Stand-in':'e.g. Sec 2 stand-in'})[$('cCat').value]||''}
+  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cDrcL').hidden=!k;$('cDrcR').hidden=!k||!$('cDrc').checked;{const mp=['Meeting','PD course'].includes($('cCat').value);$('cTrL').hidden=!(mp||(k&&$('cCover').checked));$('cTrL').style.marginLeft=mp?'0':'26px';$('cTrT').textContent=mp?'I need to claim transport for this':'I need to claim transport for this cover'}$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave','Stand-in':'e.g. Sec 2 stand-in'})[$('cCat').value]||''}
 $('cCover').addEventListener('change',catUI);
 $('cCat').onchange=()=>{if(!editC&&$('cCat').value==='Stand-in'){setType('once');$('cEnd').value=hm(mins($('cStart').value)+15)}catUI();if(!editC){const m={Meeting:COLS[5],'PD course':COLS[4],Event:COLS[3],Leave:COLS[2],'Stand-in':COLS[2]}[$('cCat').value];if(m){cColor=m;paintCol()}}};
 $('cStart').addEventListener('change',()=>{if($('cCat').value==='Stand-in')$('cEnd').value=hm(mins($('cStart').value)+15)});
@@ -580,7 +582,7 @@ $('clsForm').onsubmit=async e=>{
     $('clsDlg').close();try{await (editC?db.doc('classes/'+editC):db.collection('classes').doc()).set(c);toast('Leave saved')}catch(err){toast('Could not save: '+(err.code||err))}return}
   if(mins($('cEnd').value)<=mins($('cStart').value)){toast('End time must be after start time.');return}
   const old=editC?classes[editC]:{};
-  const c={cat:$('cCat').value,name:$('cName').value.trim(),room:$('cRoom').value.trim(),type:cType,start:$('cStart').value,end:$('cEnd').value,color:cColor,cover:$('cCat').value==='Class'&&$('cCover').checked,transport:$('cCat').value==='Class'&&$('cCover').checked&&$('cTr').checked,mark:$('cCat').value==='Class'&&$('cMark').checked,skips:old.skips||[],since:old.since||ymd(new Date())};
+  const c={cat:$('cCat').value,name:$('cName').value.trim(),room:$('cRoom').value.trim(),type:cType,start:$('cStart').value,end:$('cEnd').value,color:cColor,cover:$('cCat').value==='Class'&&$('cCover').checked,transport:$('cTr').checked&&(($('cCat').value==='Class'&&$('cCover').checked)||['Meeting','PD course'].includes($('cCat').value)),mark:$('cCat').value==='Class'&&$('cMark').checked,skips:old.skips||[],since:old.since||ymd(new Date())};
   if(cType==='weekly'){c.day=Number($('cDay').value);c.from=$('cFrom').value;c.until=$('cNoEnd').checked?'':$('cUntil').value}else c.date=$('cDate').value;
   if(['Class','Stand-in'].includes(c.cat)&&$('cList').value){c.list=$('cList').value;if(old.att)c.att=old.att}
   if(c.cat==='Stand-in'){c.head=$('cHead').value===''?'':Number($('cHead').value);c.instr=$('cInstr').value.trim();if(!c.name)c.name='Stand-in'}
