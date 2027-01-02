@@ -231,6 +231,11 @@ body[data-v=loop] main{grid-template-columns:minmax(0,1fr)}body[data-v=loop] #to
 .lhw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}.lhw .chk{margin:0}.ldue{display:flex;align-items:center;gap:6px;font-weight:500}.ldue input{width:auto;min-height:36px;padding:4px 8px}
 #lsIdW{border-top:1px solid var(--line);padding-top:10px}.imp{border:1px dashed var(--line);border-radius:10px;padding:10px;margin:8px 0;display:grid;gap:4px}.imp textarea{font:13px monospace}.imp .rt td{padding:5px 4px}.imp .ok{color:#16a34a;font-weight:700}.imp .rp{color:#2d5fa8;font-weight:700}.imp .sk{color:var(--acc);font-weight:700}#lsIdW summary{cursor:pointer;padding:4px 0}.idr{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:8px;font-weight:500;margin-top:6px}.idr small{grid-column:1/-1;font-size:12px}.idr input{min-height:38px;padding:6px 8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#tourBg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35)}
+#tourHi{position:fixed;z-index:61;border-radius:10px;box-shadow:0 0 0 4px #ffc94d,0 0 0 9999px rgba(0,0,0,.35);pointer-events:none;transition:all .25s}
+#tourB{position:fixed;z-index:62;width:min(340px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border-radius:14px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#tourB h3{margin:0 0 6px;font-size:17px}#tourB p{margin:0 0 12px;font-size:14.5px;line-height:1.45}#tourB .tn{display:flex;align-items:center;gap:8px}#tourB .tn span{flex:1;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){#tourHi{transition:none}}
 </style></head>
 <body data-v="today">
 <header><h1>My Planner</h1>
@@ -317,6 +322,7 @@ body[data-v=loop] main{grid-template-columns:minmax(0,1fr)}body[data-v=loop] #to
  <button type="button" class="btn" id="expB">Download a backup</button>
  <label>Import data (paste backup text)<textarea id="impT" rows="4" style="font:13px monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);color:var(--ink)"></textarea></label>
  <button type="button" class="btn" id="impB">Import</button>
+ <button type="button" class="btn" id="tourMB">▶ Take the tour</button>
  <div class="acts"><button type="button" class="btn ghost l" id="outB">Sign out</button><button class="btn pri">Close</button></div></form></dialog>
 <dialog id="cpDlg"><form method="dialog" id="cpForm"><h2>Lesson components</h2><p class="meta" style="margin:0">One component per line, in the order you want the buttons. Add, rename, remove or reorder them. To give marks, add the total, like "VTC - 5m". Leave it off for no marks. Past lessons keep their scores: a renamed component starts fresh under its new name. Keep "Mocks" and "Orals" spelled the same to keep their marks sections.</p><label style="margin-top:10px">Secondary<textarea id="cpSec" rows="9" style="font-size:15px"></textarea></label><label style="margin-top:10px">Primary<textarea id="cpPri" rows="10" style="font-size:15px"></textarea></label><div class="acts" style="margin-top:12px"><button class="btn" type="button" id="cpReset">Back to the usual list</button><span style="flex:1"></span><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn pri" id="cpSave" value="ok">Save</button></div></form></dialog>
 <dialog id="mkDlg"><form method="dialog" id="mkForm"><h2>Marks and mocks setup</h2><p class="meta" style="margin:0">Type the usual total for each component you give marks for. Writing and Summary have separate Content and Language marks, and the app adds them up. Leave it blank for components without marks. You can change the total for a single lesson on the lesson screen.</p><div id="mkBody"></div>
@@ -1285,6 +1291,7 @@ let unsub=[],auth=null;
   });
 })();
 $('menuB').onclick=()=>$('menuDlg').showModal();
+window.plState=()=>({db,loadedC,loadedT,classes,todos,lists,show});
 $('outB').onclick=async()=>{$('menuDlg').close();if(auth)await auth.signOut()};
 $('expB').onclick=()=>{const data={classes,todos,lists,feedback:fb,mocks,reports:reps,exported:new Date().toISOString()};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='planner-backup-'+ymd(new Date())+'.json';document.body.append(a);a.click();a.remove()};
@@ -1298,4 +1305,35 @@ $('impB').onclick=async()=>{if(!db){toast('Sign in first');return}
 <script>(()=>{const n=document.querySelector('header nav');if(!n)return;const f=()=>n.classList.toggle('end',n.scrollLeft+n.clientWidth>=n.scrollWidth-4);n.addEventListener('scroll',f,{passive:true});addEventListener('resize',f);
   const c=()=>{const a=n.querySelector('[aria-current=true]');if(a&&n.scrollWidth>n.clientWidth){const l=a.offsetLeft-n.offsetLeft;if(l<n.scrollLeft||l+a.offsetWidth>n.scrollLeft+n.clientWidth)n.scrollTo({left:l-40,behavior:'smooth'})}f()};
   new MutationObserver(c).observe(n,{subtree:true,attributes:true,attributeFilter:['aria-current']});setTimeout(c,300)})();</script>
+<script>(()=>{
+const T=[
+ {v:'today',t:'👋 Welcome to My Planner',p:'Your timetable, to-do list, class lists and student feedback in one place. It saves to your Google account, so it\'s the same on your phone and laptop. This tour takes about a minute.'},
+ {v:'today',sel:'nav [data-v=today]',t:'Today',p:'Today\'s classes and anything due or overdue. Tap <b>+ Add</b> to put in a class, meeting, PD course or leave.'},
+ {v:'week',sel:'nav [data-v=week]',t:'Week',p:'Your timetable. Add a class once or every week, and switch to <b>Month</b> to see further ahead. Tap a class to edit, reschedule, mark it as a cover or DRC, or tick <b>Claim Transport</b>.'},
+ {v:'todo',sel:'nav [data-v=todo]',t:'To-do',p:'Your tasks. Marking tasks appear by themselves after each class, and transport claims after covers, meetings and PD courses. Tap the tiles at the top to see what\'s overdue or due this week.'},
+ {v:'lists',sel:'nav [data-v=lists]',t:'Class lists',p:'Start here. Add each class with its students, one name per line (pasting from Excel works). Then open the class in <b>Week</b> and pick its class list.'},
+ {v:'feedback',sel:'nav [data-v=feedback]',t:'Feedback',p:'After each lesson, tick homework, score what the lesson covered, tap chips like <i>Focused</i> and add a short note for each student. Lessons are grouped by class.'},
+ {v:'reports',sel:'nav [data-v=reports]',t:'Reports',p:'Pick a class and dates to see each student\'s homework, scores, marks and notes together, ready for progress reports.'},
+ {v:'loop',sel:'nav [data-v=loop]',t:'The Loop',p:'Share homework ticks and messages with students and parents, using the student IDs in Class lists.'},
+ {sel:'#menuB',t:'Menu',p:'Backups, sign out and <b>▶ Take the tour</b> to see this again any time.'}];
+let i=0,on=false;const el=(t,id)=>{const e=document.createElement(t);e.id=id;document.body.append(e);return e};
+function end(){on=false;for(const id of['tourBg','tourHi','tourB'])document.getElementById(id)?.remove();try{localStorage.setItem('pl.tourDone','1')}catch(e){}}
+function draw(){const s=T[i];const st=window.plState&&plState();if(s.v&&st)st.show(s.v);
+  const bg=document.getElementById('tourBg')||el('div','tourBg'),hi=document.getElementById('tourHi')||el('div','tourHi'),b=document.getElementById('tourB')||el('div','tourB');
+  const tg=s.sel&&document.querySelector(s.sel);
+  b.innerHTML=`<h3>${s.t}</h3><p>${s.p}</p><div class="tn"><span>${i+1} of ${T.length}</span>${i?'<button class="btn" data-a="b">Back</button>':'<button class="btn ghost" data-a="x">Skip</button>'}<button class="btn pri" data-a="n">${i===T.length-1?'Done':i?'Next':'Show me around'}</button></div>`;
+  b.onclick=e=>{const a=e.target.dataset?.a;if(a==='x')end();if(a==='b'){i--;draw()}if(a==='n'){if(i===T.length-1){end();plState().show('today')}else{i++;draw()}}};
+  requestAnimationFrame(()=>{if(tg){tg.scrollIntoView({block:'nearest',inline:'center'});const r=tg.getBoundingClientRect();bg.style.background='none';hi.hidden=false;
+      Object.assign(hi.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});
+      const w=b.offsetWidth;b.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+'px';b.style.top=r.bottom+14+'px';b.style.transform=''}
+    else{bg.style.background='rgba(0,0,0,.35)';hi.hidden=true;b.style.left='50%';b.style.top='50%';b.style.transform='translate(-50%,-50%)'}})}
+function start(){if(on)return;on=true;i=0;draw()}
+window.plTour=start;
+document.getElementById('tourMB').onclick=()=>{document.getElementById('menuDlg').close();start()};
+addEventListener('resize',()=>{if(on)draw()});
+// first visit: brand-new account only (nothing saved yet)
+const iv=setInterval(()=>{try{if(localStorage.getItem('pl.tourDone')){clearInterval(iv);return}}catch(e){}
+  const st=window.plState&&plState();if(!st||!st.db||!st.loadedC||!st.loadedT)return;clearInterval(iv);
+  if(!Object.keys(st.classes).length&&!Object.keys(st.todos).length&&!Object.keys(st.lists).length)start();else try{localStorage.setItem('pl.tourDone','1')}catch(e){}},800);
+})();</script>
 </body></html>
