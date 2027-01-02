@@ -174,7 +174,7 @@ body[data-v=feedback] #todoCard,body[data-v=reports] #todoCard{display:none}
 .fl b{font-size:16px}.fl small{display:block;color:var(--mute);font-size:13px}
 .fl .pr{float:right;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--acc2)}
 .fl .pr.ok{background:color-mix(in srgb,#16a34a 22%,var(--panel))}
-.fcl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px;font-weight:800;color:var(--ink);border-bottom:2px solid var(--line);padding-bottom:4px;margin:20px 0 8px}.fcl span+span{color:var(--mute);font-size:12px;font-weight:600}.cw{display:inline-block;min-width:70px;color:#2d5fa8}
+.fcl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px;font-weight:800;color:var(--ink);border-bottom:2px solid var(--line);padding-bottom:4px;margin:20px 0 8px}.fcl span+span{color:var(--mute);font-size:12px;font-weight:600}.cw{display:inline-block;min-width:70px;margin-right:8px;color:#2d5fa8}.cw.drc{color:#b7791f}.badge.cyc.drc{background:#b7791f}
 .pic{display:grid;gap:6px;justify-items:start}.picb{display:flex;flex-wrap:wrap;gap:6px}
 .fhe{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lnk{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;padding:0}
 .rgl{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute);margin:4px 0 8px;max-width:420px}.rgl select{color:var(--ink);font-weight:600}
@@ -300,6 +300,7 @@ body[data-v=loop] main{grid-template-columns:minmax(0,1fr)}body[data-v=loop] #to
  <div class="sw" id="cCol" aria-label="Colour"></div>
  <label class="chk" id="cCoverL"><input type="checkbox" id="cCover"> Cover class</label>
  <label class="chk" id="cTrL" hidden style="margin-left:26px"><input type="checkbox" id="cTr"> I need to claim transport for this cover</label>
+ <div id="cDrcL" hidden><label class="chk"><input type="checkbox" id="cDrc"> DRC, a replacement for an earlier lesson</label><div class="row" id="cDrcR" hidden style="margin:6px 0 0 26px"><label>Term<select id="cDrcT"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option><option value="4">Term 4</option></select></label><label>Week<select id="cDrcW"><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option><option value="5">Week 5</option><option value="6">Week 6</option><option value="7">Week 7</option><option value="8">Week 8</option><option value="9">Week 9</option><option value="10">Week 10</option><option value="11">Week 11</option><option value="12">Week 12</option><option value="13">Week 13</option></select></label></div></div>
  <label class="chk" id="cMarkL"><input type="checkbox" id="cMark" checked> Add a marking task when the class ends</label>
  <div class="acts"><button type="button" class="btn ghost l" id="cDel" hidden>Delete</button><button type="button" class="btn" id="cSkip" hidden>Cancel this date only</button><button type="button" class="btn" id="cMove" hidden>Reschedule this date</button><button type="button" class="btn" id="cCopy" hidden>Copy</button><button type="button" class="btn" value="cancel" id="cClose">Close</button><button class="btn pri" id="cSave">Save</button></div>
 </form></dialog>
@@ -373,11 +374,11 @@ function hcOf(o){const c=o.c,L=c.list&&lists[c.list];if(!L){return c.head!==unde
 function hcTx(o,w){const h=hcOf(o);if(!h)return'';let t=' · <span class="hc">'+h.n+' '+w+'</span>';if(w!=='pax'&&(h.out||h.inn))t+=' ('+[h.out?h.out+' absent':'',h.inn?h.inn+' in':''].filter(Boolean).join(', ')+')';return t}
 // centre lesson cycle: weeks run Wed-Tue; T1W1 = week of Wed 16 Dec 2026; 4 terms x 13 weeks (P6: T3, T4 = 7 weeks; Sec 4: T4 = 4 weeks); repeats every 52 weeks
 const CYC0=new Date(2026,11,16);
-function cycleOf(c,ds){if(catOf(c)!=='Class')return'';const nm=(c.name||'')+' '+(c.list&&lists[c.list]?lists[c.list].name:'');
+function cycleOf(c,ds){if(catOf(c)!=='Class')return'';if(c.drc&&c.drcT&&c.drcW)return 'DRC T'+c.drcT+'W'+c.drcW;const nm=(c.name||'')+' '+(c.list&&lists[c.list]?lists[c.list].name:'');
   const d=parse(ds),days=Math.round((d-CYC0)/864e5),w=((Math.floor(days/7)%52)+52)%52;
   const len=/\b(p|pri|primary)\s*6\b/i.test(nm)?[13,13,7,7]:/\b(s|sec|secondary)\s*4\b/i.test(nm)?[13,13,13,4]:[13,13,13,13];
   let a=0;for(let t=0;t<4;t++){if(w<a+len[t])return 'T'+(t+1)+'W'+(w-a+1);a+=len[t]}return''}
-const cycB=o=>{const t=cycleOf(o.c,o.ds);return t?` <span class="badge cyc">${t}</span>`:''};
+const cycB=o=>{const t=cycleOf(o.c,o.ds);return t?` <span class="badge cyc${t.startsWith('DRC')?' drc':''}">${t}</span>`:''};
 const catB=c=>(catOf(c)==='Class'?'':` <span class="badge cat">${esc(catOf(c))}</span>`)+(c.movedFrom?` <span class="badge cat">Moved</span>`:'');
 function evLabel(o){const D=o.c.draft?'<span class="dbadge">Add details</span> ':'';if(mins(o.c.end)-mins(o.c.start)<40)return `<b>${esc(o.c.name)}</b> · ${fmtT(o.c.start)}${hcTx(o,'pax')}`;return `${D}<b>${esc(o.c.name)}${cycB(o)}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}</b>${fmtT(o.c.start)}–${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}${hcTx(o,'pax')}`}
 
@@ -548,7 +549,7 @@ function openClass(id,ds){
   $('cStart').value=c.start||'17:00';$('cEnd').value=c.end||'19:00';
   $('cFrom').value=c.from||'';$('cUntil').value=c.until||'';$('cNoEnd').checked=!c.until;$('cUntilL').hidden=!c.until;
   cColor=c.color||COLS[Object.keys(classes).length%COLS.length];paintCol();
-  $('cCover').checked=!!c.cover;$('cTr').checked=!!c.transport;$('cMark').checked=c.mark!==false;$('cHead').value=c.head??'';$('cInstr').value=c.instr||'';catUI();
+  $('cCover').checked=!!c.cover;$('cTr').checked=!!c.transport;$('cDrc').checked=!!c.drc;{const t=c.drc?null:cycleOf({...c,drc:false},ds||c.date||ymd(new Date())).match(/T(\d)W(\d+)/);$('cDrcT').value=String(c.drcT||(t?t[1]:1));$('cDrcW').value=String(c.drcW||(t?t[2]:1))}$('cMark').checked=c.mark!==false;$('cHead').value=c.head??'';$('cInstr').value=c.instr||'';catUI();
   $('cDel').hidden=!id;
   moveMode=false;$('cCopy').hidden=!id||c.cat==='Leave';
   const sk=id&&ds&&c.type!=='once';$('cSkip').hidden=!sk;$('cMove').hidden=!sk;
@@ -561,7 +562,7 @@ function openClass(id,ds){
 function catUI(){const L=$('cCat').value==='Leave';if(L)setType('once');for(const i of['cType','cDayL','cRange','cTimes','cRoomL','cCol'])$(i).hidden=L||(i==='cDayL'&&cType!=='weekly')||(i==='cRange'&&cType!=='weekly');$('cDateL').hidden=!L&&cType!=='once';$('cDate2L').hidden=!L;$('cDateT').textContent=L?'From':'Date';if(L&&!$('cDate2').value)$('cDate2').value=$('cDate').value;
   $('cListL').hidden=!['Class','Stand-in'].includes($('cCat').value);if(typeof attUI==='function')attUI();
   const SI=$('cCat').value==='Stand-in';$('cStandR').hidden=!SI;$('cRoomT').textContent=SI?'Classroom':'Room or place';
-  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cTrL').hidden=!k||!$('cCover').checked;$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave','Stand-in':'e.g. Sec 2 stand-in'})[$('cCat').value]||''}
+  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cDrcL').hidden=!k;$('cDrcR').hidden=!k||!$('cDrc').checked;$('cTrL').hidden=!k||!$('cCover').checked;$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave','Stand-in':'e.g. Sec 2 stand-in'})[$('cCat').value]||''}
 $('cCover').addEventListener('change',catUI);
 $('cCat').onchange=()=>{if(!editC&&$('cCat').value==='Stand-in'){setType('once');$('cEnd').value=hm(mins($('cStart').value)+15)}catUI();if(!editC){const m={Meeting:COLS[5],'PD course':COLS[4],Event:COLS[3],Leave:COLS[2],'Stand-in':COLS[2]}[$('cCat').value];if(m){cColor=m;paintCol()}}};
 $('cStart').addEventListener('change',()=>{if($('cCat').value==='Stand-in')$('cEnd').value=hm(mins($('cStart').value)+15)});
@@ -583,6 +584,8 @@ $('clsForm').onsubmit=async e=>{
   if(cType==='weekly'){c.day=Number($('cDay').value);c.from=$('cFrom').value;c.until=$('cNoEnd').checked?'':$('cUntil').value}else c.date=$('cDate').value;
   if(['Class','Stand-in'].includes(c.cat)&&$('cList').value){c.list=$('cList').value;if(old.att)c.att=old.att}
   if(c.cat==='Stand-in'){c.head=$('cHead').value===''?'':Number($('cHead').value);c.instr=$('cInstr').value.trim();if(!c.name)c.name='Stand-in'}
+  if(c.cat==='Class'&&$('cDrc').checked){c.drc=true;c.drcT=Number($('cDrcT').value);c.drcW=Number($('cDrcW').value)}
+  for(const k of['movedFrom','movedId'])if(old[k])c[k]=old[k];
   if(!c.name)return;
   $('clsDlg').close();
   try{await (editC?db.doc('classes/'+editC):db.collection('classes').doc()).set(c);toast('Class saved')}catch(err){toast('Could not save: '+(err.code||err))}
@@ -783,7 +786,7 @@ function homeOf(id){const c=classes[id];if(!c||c.type!=='once'||c.movedId==='non
   const m=w.find(([,x])=>c.movedFrom&&(x.skips||[]).includes(c.movedFrom))||w.find(([,x])=>(x.skips||[]).some(d=>Math.abs(parse(d)-parse(c.date))<7*864e5))||w[0];return m[0]}
 function clsLabel(c,ds){let t=c.name;if(!/\b(mon|tue|wed|thu|fri|sat|sun)/i.test(t))t=DAYS[c.type==='weekly'&&c.day!=null?c.day:parse(ds).getDay()]+' '+t;if(!/\d\s*(am|pm)\b|\d:\d\d/i.test(t))t+=' '+fmtT(c.start);return t}
 function lessonBtn(o,dl){const d=fb[fbId(o.id,o.ds)],r=rosterOf(o.c,o.ds),n=d?r.inc.filter(s=>filled((d.e||{})[s])).length:0;
-  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span>${dl==='row'?(()=>{const t=cycleOf(o.c,o.ds),x=parse(o.ds);return `<b><span class="cw">${t||''}</span>${x.getDate()} ${MON[x.getMonth()]}${o.ds===ymd(new Date())?' <span class="meta">· today</span>':''}${homeOf(o.id)!==o.id?` <span class="meta">· rescheduled, ${DAYS[x.getDay()]} ${fmtT(o.c.start)}</span>`:''}</b>`+(d&&d.comps&&d.comps.length?`<small>${esc(d.comps.join(', '))}</small>`:'')})():`<b>${esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small>`}</button>`}
+  return `<button class="fl" data-fa="open" data-id="${esc(o.id)}" data-ds="${o.ds}"><span class="pr${n&&n>=r.inc.length?' ok':''}">${n}/${r.inc.length}</span>${dl==='row'?(()=>{const t=cycleOf(o.c,o.ds),x=parse(o.ds);return `<b><span class="cw${t&&t.startsWith('DRC')?' drc':''}">${t||''}</span>${x.getDate()} ${MON[x.getMonth()]}${o.ds===ymd(new Date())?' <span class="meta">· today</span>':''}${homeOf(o.id)!==o.id?` <span class="meta">· rescheduled, ${DAYS[x.getDay()]} ${fmtT(o.c.start)}</span>`:''}</b>`+(d&&d.comps&&d.comps.length?`<small>${esc(d.comps.join(', '))}</small>`:'')})():`<b>${esc(o.c.name)}</b>${cycB(o)}<small>${fmtT(o.c.start)} · ${esc(lists[o.c.list].name)}${d&&d.comps&&d.comps.length?' · '+esc(d.comps.join(', ')):''}</small>`}</button>`}
 function stuCard(s){const d=fbDraft,e=d.e[s]||{},sc=e.sc||{},tg=e.tags||[];
   const tags=[...allTags(),...tg.filter(t=>!allTags().includes(t))];
   return `<div class="nm"><b data-fa="stu" data-s="${esc(s)}">${esc(s)}</b><span class="fsv${fbPend.has(s)?' p':''}">${fbPend.has(s)?'saving…':filled(e)?'✓ saved':''}</span></div>
@@ -830,6 +833,7 @@ async function picApply(txt){let r;try{r=JSON.parse(txt)}catch(e){return toast('
   fbSave();renderFb(true);toast(`Filled ${n} student${n===1?'':'s'}`+(miss.length?`. Not in this class: ${miss.join(', ')}`:''))}
 async function picImport(){if(canDir()){const h=await sprReady();if(h){try{const f=await(await(await h.getDirectoryHandle(levelName(fbDraft.list))).getDirectoryHandle('Mock photos')).getFileHandle(picBase()+' mock scores.json');return picApply(await(await f.getFile()).text())}catch(e){toast('No scores file from Claude yet, so pick it yourself.')}}}
   $('fbPicImp').value='';$('fbPicImp').click()}
+document.addEventListener('change',e=>{if(e.target.id==='cDrc'||e.target.id==='cCover')catUI()});
 document.addEventListener('change',async e=>{if(e.target.id!=='fbHome'||!fbSel)return;const id=fbSel.cid,ds=fbSel.ds,v=e.target.value,h=classes[v];await fbFlush();
   const up=v?{movedId:v,...(h&&h.list&&h.list!==classes[id].list?{list:h.list}:{})}:{movedId:'none'};
   try{await db.doc('classes/'+id).update(up);Object.assign(classes[id],up);toast(v?'Now listed under '+clsLabel(h,ds)+(up.list?', using its class list':''):'Kept as a one-off lesson');if(up.list){const f=fb[fbId(id,ds)];if(f&&f.list!==up.list){fbDraft.list=up.list;fbSave()}}openLesson(id,ds)}catch(err){toast('Could not save: '+(err.code||err))}});
