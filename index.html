@@ -229,7 +229,7 @@ body[data-v=loop] main{grid-template-columns:minmax(0,1fr)}body[data-v=loop] #to
 .lmsg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;max-width:92%}.lmsg.t{margin-left:auto;background:color-mix(in srgb,#16a34a 10%,var(--panel))}.lmsg .meta{display:flex;gap:6px}.lmt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}
 .lx{margin-left:auto;border:0;background:none;color:var(--mute);padding:0 2px}.lth{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lth img{width:92px;height:92px;object-fit:cover;border-radius:8px;cursor:pointer;background:var(--hi)}
 .lhw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}.lhw .chk{margin:0}.ldue{display:flex;align-items:center;gap:6px;font-weight:500}.ldue input{width:auto;min-height:36px;padding:4px 8px}
-#lsIdW{border-top:1px solid var(--line);padding-top:10px}#lsIdW summary{cursor:pointer;padding:4px 0}.idr{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:8px;font-weight:500;margin-top:6px}.idr small{grid-column:1/-1;font-size:12px}.idr input{min-height:38px;padding:6px 8px}
+#lsIdW{border-top:1px solid var(--line);padding-top:10px}.imp{border:1px dashed var(--line);border-radius:10px;padding:10px;margin:8px 0;display:grid;gap:4px}.imp textarea{font:13px monospace}.imp .rt td{padding:5px 4px}.imp .ok{color:#16a34a;font-weight:700}.imp .rp{color:#2d5fa8;font-weight:700}.imp .sk{color:var(--acc);font-weight:700}#lsIdW summary{cursor:pointer;padding:4px 0}.idr{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:8px;font-weight:500;margin-top:6px}.idr small{grid-column:1/-1;font-size:12px}.idr input{min-height:38px;padding:6px 8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body data-v="today">
@@ -254,7 +254,8 @@ body[data-v=loop] main{grid-template-columns:minmax(0,1fr)}body[data-v=loop] #to
   <label>Students, one per line (paste from Excel works)<textarea id="lsStu" rows="12"></textarea></label>
   <div class="acts"><button type="button" class="btn ghost l" id="lsDel">Delete list</button><button type="button" class="btn pri" id="lsSave">Save</button></div>
   <p class="meta" id="lsUsed"></p>
-  <details id="lsIdW"><summary><b>Student IDs for The Loop</b> <span class="meta" id="lsIdN"></span></summary><p class="meta">Students and parents type this ID once to see their own homework ticks and messages on The Loop. Leave it blank for anyone who shouldn't have access yet.</p><div id="lsIds"></div><div class="acts"><button type="button" class="btn pri" id="lsIdSave">Save IDs</button></div></details></div></div>
+  <details id="lsIdW"><summary><b>Student IDs for The Loop</b> <span class="meta" id="lsIdN"></span></summary><p class="meta">Students and parents type this ID once to see their own homework ticks and messages on The Loop. Leave it blank for anyone who shouldn't have access yet.</p><div class="imp"><b>Import from Excel</b><p class="meta" style="margin:2px 0 6px">Copy the name and centre student ID columns for this class from Excel and paste them here, or pick the Excel file. Only names in this class list are matched.</p><textarea id="lsImpT" rows="4" placeholder="Clara Tan&#9;TLL20451"></textarea><div class="acts" style="justify-content:flex-start"><button type="button" class="btn" id="lsImpF">📄 Pick Excel / CSV file</button><input type="file" id="lsImpI" accept=".xlsx,.xls,.csv" hidden><button type="button" class="btn pri" id="lsImpGo">Check matches</button></div><div id="lsImpR"></div></div>
+  <div id="lsIds"></div><div class="acts"><button type="button" class="btn pri" id="lsIdSave">Save IDs</button></div></details></div></div>
  </div>
  <div id="fbView" hidden class="fw"><div id="fbBody"></div></div>
  <div id="loopView" hidden></div>
@@ -508,7 +509,7 @@ let editL=null;
 function renderLists(){const ent=Object.entries(lists).sort((a,b)=>(a[1].order??0)-(b[1].order??0));
   $('lsList').innerHTML=ent.length?ent.map(([k,l])=>`<button class="lsi" data-l="${esc(k)}" aria-current="${k===editL}">${esc(l.name)}<span>${l.students.length}</span></button>`).join(''):'<div class="empty">No class lists yet.</div>';
   $('lsEd').hidden=!editL&&!$('lsEd').dataset.new}
-function openList(k){editL=k;$('lsEd').dataset.new=k?'':'1';const l=k?lists[k]:{name:'',students:[]};$('lsName').value=l.name;$('lsStu').value=l.students.join('\n');$('lsDel').hidden=!k;$('lsIds').innerHTML=idsUI();$('lsIdN').textContent=k?'('+Object.keys(l.ids||{}).filter(s=>l.students.includes(s)).length+' of '+l.students.length+')':'';
+function openList(k){editL=k;$('lsEd').dataset.new=k?'':'1';const l=k?lists[k]:{name:'',students:[]};$('lsName').value=l.name;$('lsStu').value=l.students.join('\n');$('lsDel').hidden=!k;$('lsIds').innerHTML=idsUI();if($('lsImpR')){$('lsImpR').innerHTML='';$('lsImpT').value=''}$('lsIdN').textContent=k?'('+Object.keys(l.ids||{}).filter(s=>l.students.includes(s)).length+' of '+l.students.length+')':'';
   const used=k?Object.values(classes).filter(c=>c.list===k).map(c=>c.name):[];$('lsUsed').textContent=used.length?'Tagged to: '+used.join(', '):'Not tagged to any class yet. Open a class in your timetable and pick this list.';renderLists()}
 $('lsList').onclick=e=>{const b=e.target.closest('.lsi');if(b)openList(b.dataset.l)};
 $('lsAdd').onclick=()=>{openList(null);$('lsName').focus()};
@@ -1222,6 +1223,27 @@ async function saveIds(){if(!editL||!db)return;const ids={};for(const i of docum
   try{await db.doc('lists/'+editL).update({ids});lists[editL].ids=ids;$('lsIds').innerHTML=idsUI();toast('Student IDs saved')}catch(err){toast('Could not save: '+(err.code||err))}}
 
 $('lsIdSave').onclick=saveIds;
+// import student IDs for one class from Excel (paste or file)
+let impRows=null,impPlan=null;
+const nameKey=n=>norm(n).replace(/[^a-z0-9 ]/g,'').split(' ').filter(Boolean).sort().join(' ');
+function impMatch(rows){const L=lists[editL];if(!L)return;const by={};for(const s of L.students){by[norm(s)]=s;by[nameKey(s)]=by[nameKey(s)]||s}
+  const plan=[],seen=new Set();
+  for(const r of rows){const cells=r.map(c=>String(c??'').trim()).filter(Boolean);if(!cells.length)continue;let who=null,wi=-1;
+    cells.forEach((c,i)=>{if(who)return;const m=by[norm(c)]||by[nameKey(c)];if(m){who=m;wi=i}});
+    const id=cells.find((c,i)=>i!==wi&&/\d/.test(c)&&c.length<=30);
+    if(!who){if(id&&cells.some(c=>!/\d/.test(c)))plan.push({skip:cells.filter(c=>c!==id).join(' '),id});continue}
+    if(!id||seen.has(who))continue;seen.add(who);const old=(L.ids||{})[who]||'';
+    plan.push({s:who,id,st:!old?'new':LOOP.normId(old)===LOOP.normId(id)?'same':'rep',old})}
+  impPlan=plan;const n=plan.filter(x=>x.s&&x.st!=='same').length;
+  $('lsImpR').innerHTML=plan.length?`<table class="rt"><tr><th>Name in your list</th><th>ID</th><th></th></tr>${plan.map(x=>x.s?`<tr><td>${esc(x.s)}</td><td>${esc(x.id)}</td><td class="${x.st==='rep'?'rp':'ok'}">✓ ${x.st==='new'?'new':x.st==='same'?'same as before':'replaces '+esc(x.old)}</td></tr>`:`<tr><td colspan="2">${esc(x.skip)} <span class="meta">(not in this class list)</span></td><td class="sk">skipped</td></tr>`).join('')}</table>
+    <p class="meta">${L.students.filter(s=>!seen.has(s)&&!(L.ids||{})[s]).length?'Still without an ID: '+esc(L.students.filter(s=>!seen.has(s)&&!(L.ids||{})[s]).join(', '))+'. ':''}Nothing is saved until you tap Save.</p>
+    <div class="acts"><button type="button" class="btn" id="lsImpX">Cancel</button><button type="button" class="btn pri" id="lsImpS" ${n?'':'disabled'}>Save ${n} ID${n===1?'':'s'}</button></div>`:'<p class="meta">No names from this class list were found. Check that the names match the class list.</p>'}
+$('lsImpGo').onclick=()=>{const t=$('lsImpT').value;if(!t.trim()){toast('Paste the name and ID columns first, or pick a file.');return}impMatch(t.split(/\r?\n/).map(l=>l.split(/\t|,|;/)))};
+$('lsImpF').onclick=()=>{$('lsImpI').value='';$('lsImpI').click()};
+$('lsImpI').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await loadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});impMatch(rows)}catch(err){toast('Could not read that file: '+(err.message||err))}};
+document.addEventListener('click',async e=>{if(e.target.id==='lsImpX'){impPlan=null;$('lsImpR').innerHTML='';return}
+  if(e.target.id==='lsImpS'&&impPlan&&editL){const L=lists[editL],ids={...(L.ids||{})};for(const x of impPlan)if(x.s)ids[x.s]=x.id;
+    try{await db.doc('lists/'+editL).update({ids});L.ids=ids;$('lsIds').innerHTML=idsUI();$('lsIdN').textContent='('+Object.keys(ids).filter(s=>L.students.includes(s)).length+' of '+L.students.length+')';$('lsImpR').innerHTML='';$('lsImpT').value='';impPlan=null;toast('Student IDs saved')}catch(err){toast('Could not save: '+(err.code||err))}}});
 // ---- Firebase sync ----
 function startSync(fs,uid){
   const base='users/'+uid+'/';
