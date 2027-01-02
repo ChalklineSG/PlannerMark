@@ -239,7 +239,7 @@ body[data-v=loop] main{grid-template-columns:minmax(0,1fr)}body[data-v=loop] #to
 </style></head>
 <body data-v="today">
 <header><h1>My Planner</h1>
-<nav><button data-v="today" aria-current="true">Today</button><button data-v="week">Week</button><button data-v="todo">To-do</button><button data-v="lists">Class lists</button><button data-v="feedback">Feedback</button><button data-v="reports">Reports</button><button data-v="loop">Loop</button></nav>
+<nav><button data-v="today" aria-current="true">Today</button><button data-v="week">Week</button><button data-v="todo">To-do</button><button data-v="lists">Class lists</button><button data-v="feedback">Feedback</button><button data-v="reports">Reports</button><button data-v="loop" hidden>Loop</button></nav>
 <span id="sync">Connecting…</span><button class="btn hb" id="menuB" aria-label="Menu">Menu</button></header>
 <div id="signin" hidden><div class="card si"><h2>My Planner</h2><p>Sign in with your Google account to see your timetable and to-do list. Your data syncs across every device you sign in on.</p><button class="btn pri" id="gBtn">Sign in with Google</button><p class="meta" id="siErr"></p></div></div>
 <div id="setup" hidden><div class="card si"><h2>Almost ready</h2><p>This planner still needs its Firebase settings. Paste them into <code>config.js</code>.</p></div></div>
@@ -1088,8 +1088,10 @@ const shortName=s=>{const w=String(s).trim().split(/\s+/);return w.length>1?w[0]
 const teacherName=()=>lset.teacher||'Mr Loy';
 function loopIds(){const m={};for(const[lid,L]of Object.entries(lists))for(const[s,id]of Object.entries(L.ids||{})){const sid=LOOP.normId(id);if(sid&&L.students.includes(s))m[sid]={s,lid}}return m}
 const sidOf=(lid,s)=>{const v=((lists[lid]||{}).ids||{})[s];return v?LOOP.normId(v):''};
+function loopTab(on){try{localStorage.setItem('pl.loopOwner',on?'1':'0')}catch(e){}const n=document.querySelector('nav [data-v=loop]');if(n)n.hidden=!on;if(!on&&view==='loop')show('today')}
 function loopStart(fs,uid){lfs=fs;luid=uid;for(const f of lunsub)f();lunsub=[];lok=null;lposts={};lmsgs=[];lsubs=[];lstu={};lhb=null;
   lunsub.push(db.doc('settings/loop').onSnapshot(d=>{lset=d.data()||{};loopHb();renderLoop()},()=>{}));
+  try{fs.collection('loopStu').limit(1).get().then(()=>loopTab(true),e=>{if(e.code==='permission-denied')loopTab(false)})}catch(e){}
   fs.doc('loopCfg/main').get().then(d=>{lcfg=d.exists?d.data():{};lok=true;loopListen();renderLoop()}).catch(e=>{lok=e.code==='permission-denied'?false:null;renderLoop()})}
 function loopListen(){
   lunsub.push(lfs.collection('loopPosts').onSnapshot(s=>{lposts={};for(const d of s.docs)lposts[d.id]=d.data();renderLoop()},()=>{}));
@@ -1291,6 +1293,7 @@ let unsub=[],auth=null;
   });
 })();
 $('menuB').onclick=()=>$('menuDlg').showModal();
+try{if(localStorage.getItem('pl.loopOwner')==='1')document.querySelector('nav [data-v=loop]').hidden=false}catch(e){}
 window.plState=()=>({db,loadedC,loadedT,classes,todos,lists,show});
 $('outB').onclick=async()=>{$('menuDlg').close();if(auth)await auth.signOut()};
 $('expB').onclick=()=>{const data={classes,todos,lists,feedback:fb,mocks,reports:reps,exported:new Date().toISOString()};
@@ -1318,16 +1321,16 @@ const T=[
  {sel:'#menuB',t:'Menu',p:'Backups, sign out and <b>▶ Take the tour</b> to see this again any time.'}];
 let i=0,on=false;const el=(t,id)=>{const e=document.createElement(t);e.id=id;document.body.append(e);return e};
 function end(){on=false;for(const id of['tourBg','tourHi','tourB'])document.getElementById(id)?.remove();try{localStorage.setItem('pl.tourDone','1')}catch(e){}}
-function draw(){const s=T[i];const st=window.plState&&plState();if(s.v&&st)st.show(s.v);
+function draw(){const s=T[i];if(s.sel){const h=document.querySelector(s.sel);if(h&&h.hidden){const dir=draw.dir||1;i+=dir;if(i<0)i=0;return draw()}}const st=window.plState&&plState();if(s.v&&st)st.show(s.v);
   const bg=document.getElementById('tourBg')||el('div','tourBg'),hi=document.getElementById('tourHi')||el('div','tourHi'),b=document.getElementById('tourB')||el('div','tourB');
-  const tg=s.sel&&document.querySelector(s.sel);
-  b.innerHTML=`<h3>${s.t}</h3><p>${s.p}</p><div class="tn"><span>${i+1} of ${T.length}</span>${i?'<button class="btn" data-a="b">Back</button>':'<button class="btn ghost" data-a="x">Skip</button>'}<button class="btn pri" data-a="n">${i===T.length-1?'Done':i?'Next':'Show me around'}</button></div>`;
-  b.onclick=e=>{const a=e.target.dataset?.a;if(a==='x')end();if(a==='b'){i--;draw()}if(a==='n'){if(i===T.length-1){end();plState().show('today')}else{i++;draw()}}};
+  const tg=s.sel&&document.querySelector(s.sel);const vis=T.filter(x=>!x.sel||!document.querySelector(x.sel)?.hidden);
+  b.innerHTML=`<h3>${s.t}</h3><p>${s.p}</p><div class="tn"><span>${vis.indexOf(s)+1} of ${vis.length}</span>${i?'<button class="btn" data-a="b">Back</button>':'<button class="btn ghost" data-a="x">Skip</button>'}<button class="btn pri" data-a="n">${i===T.length-1?'Done':i?'Next':'Show me around'}</button></div>`;
+  b.onclick=e=>{const a=e.target.dataset?.a;if(a==='x')end();if(a==='b'){i--;draw.dir=-1;draw()}if(a==='n'){if(i===T.length-1){end();plState().show('today')}else{i++;draw.dir=1;draw()}}};
   requestAnimationFrame(()=>{if(tg){tg.scrollIntoView({block:'nearest',inline:'center'});const r=tg.getBoundingClientRect();bg.style.background='none';hi.hidden=false;
       Object.assign(hi.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});
       const w=b.offsetWidth;b.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+'px';b.style.top=r.bottom+14+'px';b.style.transform=''}
     else{bg.style.background='rgba(0,0,0,.35)';hi.hidden=true;b.style.left='50%';b.style.top='50%';b.style.transform='translate(-50%,-50%)'}})}
-function start(){if(on)return;on=true;i=0;draw()}
+function start(){if(on)return;on=true;i=0;draw.dir=1;draw()}
 window.plTour=start;
 document.getElementById('tourMB').onclick=()=>{document.getElementById('menuDlg').close();start()};
 addEventListener('resize',()=>{if(on)draw()});
